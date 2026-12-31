@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Globalization;
 
-[assembly:AssemblyVersion("1.7.2.0")]
+[assembly:AssemblyVersion("1.7.3.0")]
 [assembly:AssemblyCompany("Hicim")]
 [assembly:AssemblyProduct("Bat Cursor Windows")]
 class Setup {
@@ -32,7 +32,7 @@ class Setup {
         string stage=dir+"-"+Guid.NewGuid().ToString("N");
         try{
             if(MessageBox.Show(T("Uygulamayı kapattıktan sonra kurulumu başlat. Masaüstüne kısayol eklenecek.",
-              "Close the app before installing. A desktop shortcut will be added.")+"\n\n"+dir,Name+" 1.7.2",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 0;
+              "Close the app before installing. A desktop shortcut will be added.")+"\n\n"+dir,Name+" 1.7.3",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 0;
             Extract(stage);
             if(Directory.Exists(dir)){
                 if(!File.Exists(exe))throw new IOException(T("Hedef klasör kullanımda.","Destination folder in use."));

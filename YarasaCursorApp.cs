@@ -27,12 +27,12 @@ namespace YarasaCursor
     // --- Persistent Settings ---
     public class AppSettings
     {
-        public bool UseSticker = true;
-        public double Size = 110;
-        public double Speed = 8;
+        public bool UseSticker = false;
+        public double Size = 50;
+        public double Speed = 3;
         public int AnimationSpeed = 100;
-        public double FollowDistance = 42;
-        public double PlayRadius = 190;
+        public double FollowDistance = 85;
+        public double PlayRadius = 150;
         public double Opacity = 100;
         public bool FollowMouse = true;
         public bool AutoBehavior = true;
@@ -42,11 +42,11 @@ namespace YarasaCursor
         public bool ShowShadow = true;
         public bool NightCorners = true;
         public bool PetVisible = true;
-        public bool RunAtStartup = false;
+        public bool RunAtStartup = true;
         public bool ScrollRoll = true;
-        public bool SleepFade = true;
+        public bool SleepFade = false;
         public bool FreeRoam = true;
-        public bool PauseForGames = true;
+        public bool PauseForGames = false;
         public string ExtraGames = "";
         public string[] PetMenuOrder;
         public string[] HiddenMenuItems = new string[0];
@@ -59,7 +59,7 @@ namespace YarasaCursor
         public bool Personalities=true, Wave=true;
         public bool CatchUp=true, ParkEnabled=true;
         public bool English, UpdateAlerts=true;
-        public int ParkSeconds=60, Darkness=40;
+        public int ParkSeconds=600, Darkness=100;
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
         public string PreviewBg = "dark";
@@ -2262,7 +2262,7 @@ namespace YarasaCursor
             _settings = new AppSettings{English=L.English};
             ReadTeam();_queued=-1;
             CheckGamePause();
-            SyncStartupRegistry(false, false);
+            SyncStartupRegistry(_settings.RunAtStartup, false);
             SaveSettings();
             ApplySettingsToPet();
             EnableAutoMode();
