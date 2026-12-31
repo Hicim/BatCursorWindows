@@ -1,0 +1,457 @@
+﻿using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Drawing=System.Drawing;
+
+namespace YarasaCursor
+{
+    public partial class PetController
+    {
+        internal int MainBat { get { return _settings.Follower; } }
+        internal string NameOf(int i) { return _settings.Names[i]; }
+        private static readonly string[] Defaults={"Gece","Pembe","Mavi","Nane","Tarçın","Leylak"};
+        private static class ModelKeys
+        {
+            internal static readonly System.Collections.Generic.Dictionary<string,string> Pink=BuildKeys();
+        }
+        private static System.Collections.Generic.Dictionary<string,string> BuildKeys()
+        {
+            var keys=new System.Collections.Generic.Dictionary<string,string>();
+            foreach(var d in Defs)keys[d.Id]="pink_"+d.Id;
+            return keys;
+        }
+        internal static string Clip(int model,string id){return Girl(model)?ModelKeys.Pink[id]:id;}
+        private void ReadTeam()
+        {
+            if(_settings.Names==null||_settings.Names.Length!=6)_settings.Names=(string[])Defaults.Clone();
+            _settings.Names[0]="Gece";
+            for(int i=1;i<6;i++)
+                if(String.IsNullOrWhiteSpace(NameOf(i))||NameOf(i).Length>14)_settings.Names[i]=Defaults[i];
+            if(_settings.Bonds==null||_settings.Bonds.Length!=36)_settings.Bonds=new int[36];
+            if(_settings.Follower<0||_settings.Follower>5)_settings.Follower=0;
+            if(_settings.Weather<0||_settings.Weather>5)_settings.Weather=0;
+            if(_settings.Extras==null||_settings.Extras.Length!=5)_settings.Extras=new[]{true,true,true,true,true};
+            PreviewModel=MainBat;
+        }
+        internal bool Rename(int i,string value)
+        {
+            value=value.Trim();
+            if(i<=0||i>=6||value.Length<1||value.Length>14)return false;
+            foreach(char ch in value)if(Char.IsControl(ch))return false;
+            for(int k=0;k<6;k++)if(i!=k&&String.Equals(NameOf(k),value,StringComparison.CurrentCultureIgnoreCase))return false;
+            _settings.Names[i]=value;
+            SaveSettings(); UpdateStatusLabel();return true;
+        }
+        internal void FollowWith(int model)
+        {
+            if(model<0||model>=6)return;
+            CloseGroup();ResetGroupTimer();
+            _settings.Follower=PreviewModel=model;
+            _settings.FollowMouse=true;
+            _settings.PetVisible=true;
+            _queued=-1;
+            ApplySettingsToPet();
+            EnableAutoMode();
+            SetPetAnim("01_idle",true);
+            SaveSettings();
+        }
+
+        internal int BestFriend(int i)
+        {
+            int best=-1,score=0;
+            for(int j=0;j<6;j++)if(i!=j&&_settings.Bonds[i*6+j]>score){
+                best=j;score=_settings.Bonds[i*6+j];
+            }
+            return best;
+        }
+        private int Partner(int i)
+        {
+            int best=BestFriend(i);
+            if(_settings.Memory&&best>=0&&_rng.Next(100)<55)return best;
+            return (i+_rng.Next(1,6))%6;
+        }
+
+        private int _queued=-1, _season, _rareKind;
+        private PetWindow _effect;
+        private readonly int[] _pixels=new int[32*32];
+        private WriteableBitmap _bitmap;
+        private static readonly Game[] Extras={Game.Butterfly,Game.Ball,Game.Hang,Game.Season,Game.Rare,Game.Trail,Game.Nap,Game.Wave,Game.Orbit,Game.Hearts};
+        internal bool QueueScene(int which)
+        {
+            if(_gamePaused)CheckGamePause();
+            if(_gamePaused||_isDragging||which<0||which>=Extras.Length)return false;
+            if((which==2||which==8)&&!CanHang())return false;
+            CloseGroup();
+            if(!_settings.PetVisible)TogglePetVisible();
+            ResetGroupTimer();_queued=which;
+            return true;
+        }
+        private bool _testing;
+        private bool CanHang()
+        {
+            Drawing.Rectangle bounds;
+            if(!_gameWindow.FrontBounds(out bounds))return false;
+            _front=bounds;
+            return true;
+        }
+        private Point Inside(double x,double y)
+        {
+            return new Point(Math.Min(_range.Right,Math.Max(_range.Left,x)),
+                             Math.Min(_range.Bottom,Math.Max(_range.Top,y)));
+        }
+        private double Travel(int i,Point target)
+        {
+            return Math.Max(.75,(_friends[i].Position-target).Length/240);
+        }
+        private readonly int[] _order=new int[6],_rank=new int[6];
+        private readonly Point[] _places=new Point[6];
+        private double _span;
+        private Point Route(Game g,int k,double t)
+        {
+            double a=t*.73-k*.45;
+            if(g==Game.Butterfly||g==Game.Trail){
+                double width=Math.Min(340,_range.Width*.40);
+                return _center+new Vector(width*Math.Sin(a),Math.Min(158,_range.Height*.38)*Math.Cos(a)+25*Math.Sin(a*3));
+            }
+            if(g==Game.Orbit)return Circle(t+k*.4);
+            if(g==Game.Rare)return StarOrbit(k,t);
+            return _places[k];
+        }
+        private bool Arrange(Game g)
+        {
+            for(int i=0;i<6;i++)_order[i]=i;
+            for(int i=5;i>0;i--){
+                int j=_rng.Next(i+1);
+                int tmp=_order[i];_order[i]=_order[j];_order[j]=tmp;
+            }
+            if(g==Game.Hearts){
+                int girl=_rng.Next(2)==0?1:5;
+                int boy=0;
+                for(int i=0;i<6;i++)if(!Girl(_order[i]))_rank[boy++]=_order[i];
+                _order[0]=_rank[0];_order[1]=girl;_order[2]=_rank[1];_order[3]=6-girl;
+                _order[4]=_rank[2];_order[5]=_rank[3];
+            }else if(_settings.Memory&&_rng.Next(100)<65){
+                int mate=BestFriend(_order[0]);
+                for(int i=2;i<6;i++)if(_order[i]==mate){_order[i]=_order[1];_order[1]=mate;break;}
+            }
+            for(int i=0;i<6;i++)_rank[_order[i]]=i;
+            _center=new Point(_range.Left+_range.Width*.5,_range.Top+_range.Height*.5);
+            _travel=0;
+            _span=Math.Min(_range.Width*.87,Math.Max(380,_settings.Size*6));
+            _duration=7;
+            if(g==Game.Hang){
+                if(!CanHang())return false;
+                Point a=ToDip(_front.Left,_front.Top),b=ToDip(_front.Right,_front.Bottom);
+                double left=Math.Max(a.X,_range.Left),right=Math.Min(b.X,_range.Right);
+                double y=a.Y+_settings.Size*.29;
+                if(y<_range.Top-_settings.Size*.5||y>_range.Bottom||right-left<100)return false;
+                _span=Math.Min(_span,right-left);
+                for(int i=0;i<6;i++)_places[i]=new Point((left+right)*.5+_span*((i+.5)/6-.5),y);
+                _checkBounds=_groupAge+.3;
+            }else if(g==Game.Orbit){
+                if(!PlanOrbit())return false;
+                _duration=4.8;
+            }else if(g==Game.Rare){
+                _rareKind=_rng.Next(2);_duration=6;
+                _radius=Math.Min(Math.Min(_range.Width,_range.Height)*.37,Math.Max(110,_settings.Size*1.35));
+            }else if(g==Game.Ball){
+                _duration=6*1.12;
+                for(int i=0;i<6;i++){
+                    double a=i*Math.PI/3;
+                    _places[i]=_center+new Vector(_span*.47*Math.Cos(a),Math.Min(_span*.32,_range.Height*.32)*Math.Sin(a));
+                }
+            }else if(g==Game.Butterfly||g==Game.Trail){
+                _duration=10;
+            }else if(g==Game.Wave){_duration=5.3;}
+            else{
+                if(g==Game.Hearts)_duration=4.32;
+                if(g==Game.Nap)_duration=8+_rng.Next(4);
+                if(g==Game.Season){
+                    int m=DateTime.Now.Month;
+                    _season=_settings.Weather;
+                    if(_season==0)_season=m==12||m<=2?1:m<=5?(_rng.Next(3)==0?5:2):m<=8?3:(_rng.Next(3)==0?5:4);
+                }
+                for(int i=0;i<6;i++){
+                    double x=(i-2.5)*_span/6;
+                    if(g==Game.Hearts)x=(i/2-1)*_span/3+(i%2==0?-1:1)*Math.Min(_settings.Size*.46,_span/14);
+                    _places[i]=_center+new Vector(x,0);
+                }
+            }
+            if(g!=Game.Wave)for(int i=0;i<6;i++)
+                _travel=Math.Max(_travel,Travel(i,Route(g,_rank[i],0)));
+            _duration+=_travel;
+            return true;
+        }
+        private void Ensemble(int i,Friend f,out Point pos,out string id,out bool flip,out double t)
+        {
+            int k=_rank[i];
+            t=_sceneTime-_travel;
+            flip=f.Flip;
+            bool moving=t<0||_game==Game.Orbit||_game==Game.Butterfly||_game==Game.Trail;
+            pos=Route(_game,k,Math.Max(0,t));
+            if(t<0){
+                pos=Glide(f.Origin,pos,_sceneTime/_travel,Math.Max(0,Math.Min(24,Math.Min(f.Origin.Y,pos.Y)-_range.Top)));
+                t=_sceneTime;
+            }
+            if(moving){
+                if(Math.Abs(pos.X-f.Position.X)>.1)flip=Girl(i)?pos.X<f.Position.X:pos.X>f.Position.X;
+                id=_game==Game.Trail?"02_walk":"03_run";
+            }else if(_game==Game.Hang){id=HangingSleep;flip=false;}
+            else if(_game==Game.Nap){
+                if(t<1.32)id="14_stretch";
+                else if(_sceneTime<_duration-1.4){id="06_sleep";t-=1.32;}
+                else{id="07_wake_up";t=_sceneTime-_duration+1.4;}
+            }else if(_game==Game.Hearts){
+                int beat=(int)(t/1.44);t%=1.44;
+                flip=k%2!=0;
+                pos.X+=(flip?-1:1)*_settings.Size*.06*Math.Pow(Math.Sin(t*Math.PI/1.44),2);
+                id=k>=4?(beat==1?"23_high_five":"24_dance"):beat==2?"25_hearts":beat==k%2?"22_heart":"21_greet";
+            }else if(_game==Game.Ball){
+                int pass=(int)(t/1.12);t%=1.12;
+                bool hit=k==pass||k==(pass+1)%6;
+                pos.Y-=Math.Sin(Math.PI*t/1.12)*(hit?9:3);
+                id=hit?"10_both_paws":"01_idle";flip=pos.X>_center.X;
+            }else if(_game==Game.Season){
+                t=(t+(5-k)*.17)%1.7;
+                pos.Y-=Math.Sin(Math.PI*t/1.7)*(_season==5?6:22);
+                id=_season==5?"10_both_paws":_season==4?"16_roll":"20_hop";
+            }else id=_rareKind==0?"24_dance":"16_roll";
+            id=Clip(i,id);
+        }
+        private void FinishMemory()
+        {
+            if(!_settings.Memory)return;
+            for(int k=0;k<6;k++){
+                int i=_order[k],j=_order[(k+1)%6];
+                _settings.Rounds[i]++;
+                if(_game==Game.Hearts&&k%2==1)continue;
+                int points=_game==Game.Hearts?3:_game==Game.Ball?2:1;
+                _settings.Bonds[i*6+j]=_settings.Bonds[j*6+i]=Math.Min(10000,_settings.Bonds[i*6+j]+points);
+            }
+            SaveSettings();
+            if(_ctrlWin!=null)_ctrlWin.ShowBonds();
+        }
+        internal void ResetMotion()
+        {
+            _tickTimer.Stop();
+            _tapTimer.Stop();_tapCount=0;
+            CloseGroup();EndEffect();ClearNight();
+            _queued=-1;_pendingScrollFlag=0;_isDragging=_isFalling=false;
+            _petWin.ReleaseMouseCapture();
+            _spinFollowSec=_scrollRollHoldSec=_boost=_idleSeconds=0;
+            _previewFrameIndex=0;_previewElapsedMs=0;
+            _currentOpacity=_settings.Opacity/100.0;
+            _petWin.SetRuntimeOpacity(_currentOpacity);
+            ResetGroupTimer();ReloadAnimations();EnableAutoMode();ApplySettingsToPet();
+            if(!_gamePaused){
+                UninstallMouseHook();
+                _tickTimer.Interval=TimeSpan.FromMilliseconds(15);
+                ResumeAnimationClock();
+            }
+        }
+
+        private Point StarOrbit(int i,double t)
+        {
+            double angle=i*Math.PI/3+t*Math.PI/3;
+            double r=_radius*(_rareKind==0?1:.78+.22*Math.Cos(t*2.0944+i*Math.PI));
+            return _center+new Vector(Math.Cos(angle),Math.Sin(angle))*r;
+        }
+        private void EndEffect()
+        {
+            if(_effect!=null){_effect.Close();_effect=null;}
+            _bitmap=null;
+        }
+        private void Dot(int x,int y,int rgb)
+        {
+            if(x>=0&&y>=0&&x<32&&y<32)_pixels[x+y*32]=rgb|unchecked((int)0xff000000);
+        }
+        private void Spark(int x,int y,int color,int r)
+        {
+            for(int j=-r;j<=r;j++){Dot(x+j,y,color);Dot(x,y+j,color);}
+            Dot(x,y,0xffffff);
+        }
+        private void DrawEffect()
+        {
+            double t=_sceneTime-_travel;
+            if(t<0||(_game!=Game.Ball&&_game!=Game.Butterfly&&_game!=Game.Rare&&_game!=Game.Season))return;
+            if(_effect==null){
+                _effect=new PetWindow(this,true);
+                _bitmap=new WriteableBitmap(32,32,96,96,PixelFormats.Pbgra32,null);
+                _effect.SetProp(_bitmap,_game==Game.Season?Math.Max(104,_settings.Size*1.7):
+                    _game==Game.Rare?80:Math.Max(36,_settings.Size*.62),_settings.AlwaysOnTop);
+            }
+            Point point=_center;
+            Array.Clear(_pixels,0,_pixels.Length);
+            if(_game==Game.Ball){
+                double p=t/1.12,u=p%1;
+                int pass=(int)p%6;
+                point=_places[pass]+(_places[(pass+1)%6]-_places[pass])*u;
+                point.Y-=_settings.Size*.1+Math.Min(120,_range.Height*.34)*4*u*(1-u);
+                for(int y=-6;y<=6;y++)for(int k=-6;k<=6;k++){
+                    int d=k*k+y*y;
+                    if(d<=38)Dot(k+16,y+16,d>26?0x442748:y>2?0xc23767:
+                        Math.Sin(t*11+k*.48+y*.18)>0?0xff6d7c:0xffdb76);
+                }
+                Spark(14,13,0xfff4cf,1);
+            }else if(_game==Game.Butterfly){
+                point=Route(Game.Butterfly,-1,t);point.Y-=8*Math.Sin(t*6);
+                int spread=3+(int)(6*(1+Math.Cos(t*16))*.5);
+                for(int d=-1;d<=1;d+=2){
+                    for(int y=-7;y<=5;y++){
+                        int w=(int)(spread*(y<0?Math.Sin((y+8)*.38):.72*Math.Sin((y+1)*.48)));
+                        for(int x=1;x<=w;x++)Dot(16+d*x,16+y,x==w?0x472644:y<0?0xff9b45:0xff547e);
+                    }
+                    Dot(16+d*2,10,0x48234a);Dot(16+d,11,0x48234a);
+                    Dot(16+d*(spread/2),12,0xfff5c3);
+                }
+                for(int k=12;k<=19;k++)Dot(16,k,0x36233b);
+            }else if(_game==Game.Rare){
+                for(int i=0;i<5;i++){
+                    double a=t*2+i*Math.PI*.4;
+                    Spark(16+(int)(10*Math.Cos(a)),16+(int)(10*Math.Sin(a)),_rareKind==0?0xffcd5f:0x8ceafa,2);
+                }
+                Spark(16,16,0xff90ce,4);
+            }else{
+                point.X+=_span*.43*Math.Sin(t*1.32);                point.Y-=Math.Max(24,_settings.Size*.43);
+                for(int i=0;i<7;i++){
+                    double p=(t*(_season==5?1.6:.588235)+i*.163)%1;
+                    int y=(int)(p*31),x=3+(i*11)%26+(int)(Math.Sin(t*3+i)*2);
+                    if(_season==1)Spark(x,y,0xace5ff,1);
+                    else if(_season==2){Dot(x,y,0xff639d);Dot(x+1,y,0xffdded);Dot(x,y+1,0xffc3d0);}
+                    else if(_season==3)Spark(x,29-y,0xffc64a,Math.Sin(t*7+i)>0?1:0);
+                    else if(_season==4){Dot(x,y,0xc55333);Dot(x+1,y,0xff9436);Dot(x+1,y-1,0xffce66);Dot(x-1,y+1,0x9f492e);}
+                    else for(int k=0;k<4;k++)Dot(x-k/2,y+k,k<2?0x68a7ff:0xbdeafe);
+                }
+            }
+            _bitmap.WritePixels(new Int32Rect(0,0,32,32),_pixels,128,0);
+            _effect.SetPosition(point.X,point.Y);
+            _effect.SetRuntimeOpacity(Math.Min(1,Math.Min(t,_duration-_sceneTime)*5)*_settings.Opacity/100.0);
+            if(!_effect.IsVisible)_effect.Show();
+        }
+    }
+
+    public partial class ControlWindow
+    {
+        private readonly TextBlock[] _labels=new TextBlock[6];
+        private readonly CheckBox[] _social=new CheckBox[6];
+        private TextBox _rename;
+        private TextBlock _profile,_notice,_gameNotice;
+        private StackPanel _friendship;
+        private Button _follow,_saveName;
+        private ComboBox _weather,_demo;
+        private int _editing=-1;
+        private void ProfileControls(StackPanel panel)
+        {
+            var line=new DockPanel();
+            panel.Children.Add(line);
+            var row=new DockPanel();
+            Button save=MakePillButton(L.T("Kaydet", "Save"),delegate{SaveName();},new Thickness(15,8,15,8));
+            _saveName=save;_staticButtons.Add(save);DockPanel.SetDock(save,Dock.Right);row.Children.Add(save);
+            _rename=new TextBox{FontSize=14,MaxLength=14,Padding=new Thickness(9,6,9,6),Margin=new Thickness(0,0,7,7)};
+            _rename.KeyDown+=delegate(object sender,System.Windows.Input.KeyEventArgs e){
+                if(e.Key==System.Windows.Input.Key.Enter){SaveName();e.Handled=true;}
+            };
+            row.Children.Add(_rename);
+            _notice=new TextBlock{FontSize=11,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,4)};
+            _mutedTexts.Add(_notice);panel.Children.Add(_notice);
+            _follow=MakePillButton(L.T("Takipçi yap", "Set follower"),delegate{
+                _ctrl.FollowWith(Model);RefreshUI();
+            },new Thickness(8,10,8,10));
+            DockPanel.SetDock(_follow,Dock.Right);line.Children.Add(_follow);line.Children.Add(row);
+        }
+        private void TeamPage(){
+            StackPanel panel=_pages[4];
+            Heading(panel,L.T("Arkadaşlık hafızası", "Friendship memory"),L.T("Soldan bir yarasa seç. Birlikte tamamlanan oyunlar bağları güçlendirir ve arkadaş seçimini etkiler.", "Select a bat on the left. Playing together strengthens friendships and influences partner selection."));
+            _profile=new TextBlock{FontSize=15,FontWeight=FontWeights.Bold,Margin=new Thickness(0,12,0,10)};
+            _primaryTexts.Add(_profile);
+            _social[0]=AddCheck(panel,L.T("Arkadaşlık hafızası", "Friendship memory"),delegate(bool v){
+                _ctrl.Settings.Memory=v;_ctrl.SaveSettings();ShowBonds();
+            });
+            panel.Children.Add(_profile);
+            _friendship=new StackPanel();panel.Children.Add(_friendship);
+            var clear=MakePillButton(L.T("Arkadaşlık hafızasını sıfırla", "Reset friendships"),delegate{
+                if(MessageBox.Show(this,L.T("Tüm arkadaşlık puanları ve oyun sayıları silinsin mi? İsimler ve ayarlar korunur.", "Clear all friendship scores and game counts? Names and settings will stay."),
+                    L.T("Arkadaşlık hafızası", "Friendship memory"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+                Array.Clear(_ctrl.Settings.Bonds,0,36);Array.Clear(_ctrl.Settings.Rounds,0,6);
+                _ctrl.SaveSettings();ShowBonds();
+            },new Thickness(12,9,12,9));
+            _staticButtons.Add(clear);panel.Children.Add(clear);
+        }
+        private void SaveName()
+        {
+            if(Model==0)return;
+            if(!_ctrl.Rename(Model,_rename.Text)){_notice.Text=L.T("Boş olmayan ve başka bir yarasanın kullanmadığı bir ad seç.", "Choose a unique, non-empty name.");return;}
+            _editing=-1;
+            HighlightActiveAnim();
+            _notice.Text=L.T("Ad kaydedildi.", "Name saved.");
+        }
+        internal void ShowBonds()
+        {
+            var s=_ctrl.Settings;
+            _profile.Text=_names[Model]+"   ·   "+s.Rounds[Model]+L.T(" oyun", " games")+(s.Memory?"":L.T("   ·   Hafıza kapalı", "   ·   Memory off"));
+            _friendship.Children.Clear();
+            var ids=new System.Collections.Generic.List<int>();
+            for(int i=0;i<6;i++)if(i!=Model)ids.Add(i);
+            ids.Sort(delegate(int a,int b){return s.Bonds[Model*6+b].CompareTo(s.Bonds[Model*6+a]);});
+            foreach(int i in ids){
+                int score=s.Bonds[Model*6+i];
+                string level=score>=50?L.T("Ayrılmaz", "Inseparable"):score>=20?L.T("Sıkı dost", "Close friends"):score>=5?L.T("Arkadaş", "Friends"):score>0?L.T("Tanışıyor", "Acquainted"):L.T("Yeni", "New");
+                var line=new DockPanel();
+                var value=new TextBlock{Text=level+"  ·  "+score+L.T(" puan", " pts"),Foreground=_fgMuted,FontSize=12};
+                DockPanel.SetDock(value,Dock.Right);line.Children.Add(value);
+                string star=_ctrl.BestFriend(Model)==i?(_ctrl.BestFriend(i)==Model?L.T("  ★ Karşılıklı", "  ★ Mutual"):L.T("  ★ Favori", "  ★ Favorite")):"";
+                line.Children.Add(new TextBlock{Text=_names[i]+star,Foreground=_fgText,FontWeight=FontWeights.SemiBold,TextTrimming=TextTrimming.CharacterEllipsis});
+                _friendship.Children.Add(line);
+                var track=new Grid{Background=_bgPill,Height=5,Margin=new Thickness(0,6,0,16)};
+                int progress=Math.Min(50,score);
+                track.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(progress,GridUnitType.Star)});
+                track.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(50-progress,GridUnitType.Star)});
+                track.Children.Add(new Border{Background=_bgAccent,CornerRadius=new CornerRadius(3)});
+                _friendship.Children.Add(track);
+            }
+        }
+        private void RefreshTeam()
+        {
+            for(int i=0;i<6;i++){
+                _labels[i].Text=_names[i];
+                _faces[i].ToolTip=_names[i]+" · "+_traits[i]+(i==_ctrl.MainBat?L.T(" · Takipçi", " · Follower"):"");
+                System.Windows.Automation.AutomationProperties.SetName(_faces[i],_names[i]);
+            }
+            if(_editing!=Model){
+                _saveName.IsEnabled=Model!=0;_saveName.Opacity=Model==0?.45:1;
+                _editing=Model;_rename.Text=_names[Model];_rename.IsReadOnly=Model==0;
+                _notice.Text="";
+            }
+            _rename.ToolTip=Model==0?L.T("Gece’nin adı sabit", "Gece has a fixed name"):L.T("En fazla 14 karakter", "Up to 14 characters");
+            _follow.Content=Model==_ctrl.MainBat?(_ctrl.Settings.FollowMouse?L.T("Takipçi   ·   ", "Follower   ·   "):L.T("Takibi başlat   ·   ", "Follow   ·   "))+_names[Model]:_names[Model]+L.T(" imleci takip etsin", " follows cursor");
+            SetPillActive(_follow,true);
+            ShowBonds();
+        }
+        private void GameControls(StackPanel panel)
+        {
+            string[] names={L.T("Kelebek kovalamaca", "Butterfly chase"),L.T("Altılı paslaşma", "Pass the ball"),L.T("Pencerede baş aşağı uyku", "Hang asleep on a window"),L.T("Mevsimsel hareketler", "Seasonal activities"),L.T("Nadir sürprizler", "Rare surprises"),L.T("Peş peşe uçuş", "Fly in formation"),L.T("Birlikte uyku", "Group nap"),L.T("Zıplama dalgası", "Jump wave"),L.T("Pencere turu", "Window orbit"),L.T("Kalpli buluşmalar", "Heart exchanges")};
+            var row=new DockPanel{Margin=new Thickness(0,8,0,6)};
+            var play=MakePillButton(L.T("Dene", "Try"),delegate{
+                bool ok=_ctrl.QueueScene(_demo.SelectedIndex);
+                _gameNotice.Text=ok?L.T("Fareyi 2 saniye sabit tut. Hareket edince deneme biter.", "Keep the mouse still for 2 seconds. Move it to end the test."):L.T("Açık bir pencere olduğundan ve oyunun duraklatılmadığından emin ol.", "Check that a window is open and game pause is inactive.");
+            },new Thickness(15,7,15,7));
+            _staticButtons.Add(play);DockPanel.SetDock(play,Dock.Right);row.Children.Add(play);
+            _demo=new ComboBox{ItemsSource=names,SelectedIndex=0,Margin=new Thickness(0,0,8,7),Padding=new Thickness(7)};
+            row.Children.Add(_demo);panel.Children.Add(row);
+            _gameNotice=new TextBlock{Text=L.T("Bekleme süresini değiştirmeden bir hareket dene.", "Try an activity without changing your idle time."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,12)};
+            _mutedTexts.Add(_gameNotice);panel.Children.Add(_gameNotice);
+            for(int i=0;i<5;i++){
+                int k=i;
+                _social[i+1]=AddCheck(panel,names[i],delegate(bool v){_ctrl.Settings.Extras[k]=v;_ctrl.SaveSettings();});
+            }
+            var label=new TextBlock{Text=L.T("Mevsim efekti", "Seasonal effect"),Margin=new Thickness(0,12,0,6)};
+            _primaryTexts.Add(label);panel.Children.Add(label);
+            _weather=new ComboBox{ItemsSource=new[]{L.T("Takvime göre", "By calendar"),L.T("Kar", "Snow"),L.T("Bahar yaprakları", "Spring leaves"),L.T("Ateş böcekleri", "Fireflies"),L.T("Sonbahar yaprakları", "Autumn leaves"),L.T("Yağmur", "Rain")},Padding=new Thickness(6),Margin=new Thickness(0,0,0,12)};
+            _weather.SelectionChanged+=delegate{if(!_updatingUI&&_weather.SelectedIndex>=0){_ctrl.Settings.Weather=_weather.SelectedIndex;_ctrl.SaveSettings();}};
+            panel.Children.Add(_weather);
+        }
+    }
+}
+

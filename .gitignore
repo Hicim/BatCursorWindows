@@ -1,0 +1,16 @@
+settings.json
+*.bak
+*.exe
+*.pdb
+*.zip
+*.raw
+motion-input/
+dist/
+panel-*
+.vs/
+Thumbs.db
+Desktop.ini
+team-*
+bat-test.*
+bat-build.*
+BatCursor-*.txt

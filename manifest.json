@@ -1,0 +1,452 @@
+[
+  {
+    "id": "01_idle",
+    "name": "Idle",
+    "tr": "Bekleme",
+    "frames": 14,
+    "avgDelayMs": 78,
+    "transBytes": 20209,
+    "stickerBytes": 27799
+  },
+  {
+    "id": "02_walk",
+    "name": "Walk",
+    "tr": "Yürüme",
+    "frames": 8,
+    "avgDelayMs": 69,
+    "transBytes": 13516,
+    "stickerBytes": 18072
+  },
+  {
+    "id": "03_run",
+    "name": "Run",
+    "tr": "Koşma",
+    "frames": 8,
+    "avgDelayMs": 42,
+    "transBytes": 13655,
+    "stickerBytes": 18614
+  },
+  {
+    "id": "04_sit",
+    "name": "Sit",
+    "tr": "Oturma",
+    "frames": 12,
+    "avgDelayMs": 117,
+    "transBytes": 13803,
+    "stickerBytes": 17644
+  },
+  {
+    "id": "05_loading",
+    "name": "Loading",
+    "tr": "Yükleniyor",
+    "frames": 12,
+    "avgDelayMs": 75,
+    "transBytes": 15470,
+    "stickerBytes": 23572
+  },
+  {
+    "id": "06_sleep",
+    "name": "Sleep",
+    "tr": "Uyuma",
+    "frames": 10,
+    "avgDelayMs": 165,
+    "transBytes": 11074,
+    "stickerBytes": 13519
+  },
+  {
+    "id": "07_wake_up",
+    "name": "Wake up",
+    "tr": "Uyanma",
+    "frames": 10,
+    "avgDelayMs": 135,
+    "transBytes": 13083,
+    "stickerBytes": 17494
+  },
+  {
+    "id": "08_left_paw",
+    "name": "Left paw",
+    "tr": "Sol kanat",
+    "frames": 10,
+    "avgDelayMs": 85,
+    "transBytes": 13083,
+    "stickerBytes": 16885
+  },
+  {
+    "id": "09_right_paw",
+    "name": "Right paw",
+    "tr": "Sağ kanat",
+    "frames": 10,
+    "avgDelayMs": 85,
+    "transBytes": 13189,
+    "stickerBytes": 17095
+  },
+  {
+    "id": "10_both_paws",
+    "name": "Both paws",
+    "tr": "İki kanat",
+    "frames": 10,
+    "avgDelayMs": 85,
+    "transBytes": 16011,
+    "stickerBytes": 20921
+  },
+  {
+    "id": "11_drag",
+    "name": "Drag",
+    "tr": "Sürükleme",
+    "frames": 8,
+    "avgDelayMs": 85,
+    "transBytes": 11927,
+    "stickerBytes": 15375
+  },
+  {
+    "id": "12_spin_and_fall",
+    "name": "Spin and fall",
+    "tr": "Dönme ve düşme",
+    "frames": 12,
+    "avgDelayMs": 55,
+    "transBytes": 20629,
+    "stickerBytes": 29188
+  },
+  {
+    "id": "13_purr_and_turn",
+    "name": "Purr and turn",
+    "tr": "Mırlama ve dönme",
+    "frames": 12,
+    "avgDelayMs": 105,
+    "transBytes": 16894,
+    "stickerBytes": 22710
+  },
+  {
+    "id": "14_stretch",
+    "name": "Stretch",
+    "tr": "Gerinme",
+    "frames": 12,
+    "avgDelayMs": 107,
+    "transBytes": 17978,
+    "stickerBytes": 23520
+  },
+  {
+    "id": "15_talk",
+    "name": "Talk",
+    "tr": "Konuşma",
+    "frames": 10,
+    "avgDelayMs": 95,
+    "transBytes": 13675,
+    "stickerBytes": 18020
+  },
+  {
+    "id": "16_roll",
+    "name": "Roll",
+    "tr": "Yuvarlanma",
+    "frames": 12,
+    "avgDelayMs": 55,
+    "transBytes": 12478,
+    "stickerBytes": 16250
+  },
+  {
+    "id": "17_play",
+    "name": "Play",
+    "tr": "Oynama",
+    "frames": 12,
+    "avgDelayMs": 70,
+    "transBytes": 19381,
+    "stickerBytes": 26639
+  },
+  {
+    "id": "18_hanging_sleep",
+    "name": "Hanging sleep",
+    "tr": "Baş Aşağı Uyuma",
+    "frames": 10,
+    "avgDelayMs": 170,
+    "transBytes": 13162,
+    "stickerBytes": 17459
+  },
+  {
+    "id": "19_ball_bounce",
+    "name": "Ball bounce",
+    "tr": "Top Sektirme",
+    "frames": 16,
+    "avgDelayMs": 70,
+    "transBytes": 24708,
+    "stickerBytes": 32382
+  },
+  {
+    "id": "20_hop",
+    "name": "Hop",
+    "tr": "Zıplama",
+    "frames": 20,
+    "avgDelayMs": 60,
+    "transBytes": 27243,
+    "stickerBytes": 36164
+  },
+  {
+    "id": "21_greet",
+    "name": "Greeting",
+    "tr": "Selam",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 30017,
+    "stickerBytes": 38539
+  },
+  {
+    "id": "22_heart",
+    "name": "Send a heart",
+    "tr": "Kalp Gönder",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 30364,
+    "stickerBytes": 39690
+  },
+  {
+    "id": "23_high_five",
+    "name": "High five",
+    "tr": "Çak Beşlik",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28127,
+    "stickerBytes": 36057
+  },
+  {
+    "id": "24_dance",
+    "name": "Duo dance",
+    "tr": "Dans",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29372,
+    "stickerBytes": 38295
+  },
+  {
+    "id": "25_hearts",
+    "name": "Heart shower",
+    "tr": "Kalp Yağmuru",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 33983,
+    "stickerBytes": 45053
+  },
+  {
+    "id": "pink_01_idle",
+    "name": "Pink · Idle",
+    "tr": "Pembe · Bekleme",
+    "frames": 14,
+    "avgDelayMs": 80,
+    "transBytes": 33028,
+    "stickerBytes": 40365
+  },
+  {
+    "id": "pink_02_walk",
+    "name": "Pink · Walk",
+    "tr": "Pembe · Yürüme",
+    "frames": 8,
+    "avgDelayMs": 70,
+    "transBytes": 18302,
+    "stickerBytes": 22169
+  },
+  {
+    "id": "pink_03_run",
+    "name": "Pink · Run",
+    "tr": "Pembe · Koşma",
+    "frames": 8,
+    "avgDelayMs": 40,
+    "transBytes": 19815,
+    "stickerBytes": 24560
+  },
+  {
+    "id": "pink_04_sit",
+    "name": "Pink · Sit",
+    "tr": "Pembe · Oturma",
+    "frames": 12,
+    "avgDelayMs": 120,
+    "transBytes": 19688,
+    "stickerBytes": 24136
+  },
+  {
+    "id": "pink_05_loading",
+    "name": "Pink · Loading",
+    "tr": "Pembe · Yükleniyor",
+    "frames": 12,
+    "avgDelayMs": 80,
+    "transBytes": 27412,
+    "stickerBytes": 34585
+  },
+  {
+    "id": "pink_06_sleep",
+    "name": "Pink · Sleep",
+    "tr": "Pembe · Uyuma",
+    "frames": 10,
+    "avgDelayMs": 170,
+    "transBytes": 13793,
+    "stickerBytes": 18368
+  },
+  {
+    "id": "pink_07_wake_up",
+    "name": "Pink · Wake up",
+    "tr": "Pembe · Uyanma",
+    "frames": 10,
+    "avgDelayMs": 140,
+    "transBytes": 19766,
+    "stickerBytes": 24376
+  },
+  {
+    "id": "pink_08_left_paw",
+    "name": "Pink · Left paw",
+    "tr": "Pembe · Sol kanat",
+    "frames": 10,
+    "avgDelayMs": 90,
+    "transBytes": 21209,
+    "stickerBytes": 25657
+  },
+  {
+    "id": "pink_09_right_paw",
+    "name": "Pink · Right paw",
+    "tr": "Pembe · Sağ kanat",
+    "frames": 10,
+    "avgDelayMs": 90,
+    "transBytes": 21353,
+    "stickerBytes": 25715
+  },
+  {
+    "id": "pink_10_both_paws",
+    "name": "Pink · Both paws",
+    "tr": "Pembe · İki kanat",
+    "frames": 10,
+    "avgDelayMs": 90,
+    "transBytes": 23874,
+    "stickerBytes": 29149
+  },
+  {
+    "id": "pink_11_drag",
+    "name": "Pink · Drag",
+    "tr": "Pembe · Sürükleme",
+    "frames": 8,
+    "avgDelayMs": 90,
+    "transBytes": 15934,
+    "stickerBytes": 18753
+  },
+  {
+    "id": "pink_12_spin_and_fall",
+    "name": "Pink · Spin and fall",
+    "tr": "Pembe · Dönme ve düşme",
+    "frames": 12,
+    "avgDelayMs": 60,
+    "transBytes": 22735,
+    "stickerBytes": 28139
+  },
+  {
+    "id": "pink_13_purr_and_turn",
+    "name": "Pink · Purr and turn",
+    "tr": "Pembe · Mırlama ve dönme",
+    "frames": 12,
+    "avgDelayMs": 110,
+    "transBytes": 27535,
+    "stickerBytes": 34491
+  },
+  {
+    "id": "pink_14_stretch",
+    "name": "Pink · Stretch",
+    "tr": "Pembe · Gerinme",
+    "frames": 12,
+    "avgDelayMs": 110,
+    "transBytes": 28945,
+    "stickerBytes": 35366
+  },
+  {
+    "id": "pink_15_talk",
+    "name": "Pink · Talk",
+    "tr": "Pembe · Konuşma",
+    "frames": 10,
+    "avgDelayMs": 100,
+    "transBytes": 21899,
+    "stickerBytes": 26741
+  },
+  {
+    "id": "pink_16_roll",
+    "name": "Pink · Roll",
+    "tr": "Pembe · Yuvarlanma",
+    "frames": 12,
+    "avgDelayMs": 60,
+    "transBytes": 19167,
+    "stickerBytes": 23814
+  },
+  {
+    "id": "pink_17_play",
+    "name": "Pink · Play",
+    "tr": "Pembe · Oynama",
+    "frames": 12,
+    "avgDelayMs": 70,
+    "transBytes": 28192,
+    "stickerBytes": 34223
+  },
+  {
+    "id": "pink_18_hanging_sleep",
+    "name": "Pink · Hanging sleep",
+    "tr": "Pembe · Baş Aşağı Uyuma",
+    "frames": 10,
+    "avgDelayMs": 170,
+    "transBytes": 17484,
+    "stickerBytes": 21063
+  },
+  {
+    "id": "pink_19_ball_bounce",
+    "name": "Pink · Ball bounce",
+    "tr": "Pembe · Top Sektirme",
+    "frames": 16,
+    "avgDelayMs": 70,
+    "transBytes": 38553,
+    "stickerBytes": 47913
+  },
+  {
+    "id": "pink_20_hop",
+    "name": "Pink · Hop",
+    "tr": "Pembe · Zıplama",
+    "frames": 20,
+    "avgDelayMs": 60,
+    "transBytes": 43572,
+    "stickerBytes": 53008
+  },
+  {
+    "id": "pink_21_greet",
+    "name": "Pink · Greeting",
+    "tr": "Pembe · Selam",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 38458,
+    "stickerBytes": 47327
+  },
+  {
+    "id": "pink_22_heart",
+    "name": "Pink · Send a heart",
+    "tr": "Pembe · Kalp Gönder",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 38190,
+    "stickerBytes": 47696
+  },
+  {
+    "id": "pink_23_high_five",
+    "name": "Pink · High five",
+    "tr": "Pembe · Çak Beşlik",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36435,
+    "stickerBytes": 44566
+  },
+  {
+    "id": "pink_24_dance",
+    "name": "Pink · Duo dance",
+    "tr": "Pembe · Dans",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 37802,
+    "stickerBytes": 46686
+  },
+  {
+    "id": "pink_25_hearts",
+    "name": "Pink · Heart shower",
+    "tr": "Pembe · Kalp Yağmuru",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 41700,
+    "stickerBytes": 52918
+  }
+]
