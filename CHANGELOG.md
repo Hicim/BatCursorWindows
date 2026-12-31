@@ -1,5 +1,11 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.4
+
+Setup.exe dosyasını açıp kurulumu onayla. Uygulama otomatik açılır ve masaüstüne Bat Cursor Windows kısayolu eklenir. Güncelleme yapıyorsan önce tepsideki yarasaya sağ tıklayıp Çıkış seçeneğini kullan.
+
+Run Setup.exe and confirm. The installer creates a desktop shortcut and launches the app. Exit the previous version from the system tray before updating.
+
 ## 1.7.3
 
 - Yeni kurulumlarda Gece şeffaf çerçevede 50 px boyutuyla başlar. Takip hızı 3, mesafe 85 px, oyun yarıçapı 150 px.

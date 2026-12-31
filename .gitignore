@@ -14,3 +14,5 @@ team-*
 bat-test.*
 bat-build.*
 BatCursor-*.txt
+
+*.payload

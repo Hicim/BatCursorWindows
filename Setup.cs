@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Globalization;
 
-[assembly:AssemblyVersion("1.7.3.0")]
+[assembly:AssemblyVersion("1.7.4.0")]
 [assembly:AssemblyCompany("Hicim")]
 [assembly:AssemblyProduct("Bat Cursor Windows")]
 class Setup {
@@ -28,11 +28,25 @@ class Setup {
     }
     [STAThread] static int Main(){
         string dir=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Programs",Name);
+        try{
+            if(MessageBox.Show(T("Bat Cursor Windows kurulsun mu?\n\nMasaüstüne kısayol eklenecek ve uygulama açılacak. İlk kurulumda Windows ile başlatma açıktır. Bu ayarı Sistem bölümünden değiştirebilirsin.",
+              "Install Bat Cursor Windows?\n\nSetup will add a desktop shortcut and launch the app. Windows startup is enabled on first install. You can change it under System."),
+              Name+" 1.7.4",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
+            System.Threading.Mutex running;
+            while(System.Threading.Mutex.TryOpenExisting("YarasaCursor_SingleInstance_Mutex",out running)){
+                running.Dispose();
+                if(MessageBox.Show(T("Önce tepsideki yarasaya sağ tıklayıp Çıkış seçeneğini kullan. Sonra Yeniden Dene’ye bas.",
+                    "Right-click the bat in the system tray and choose Exit. Then click Retry."),Name,MessageBoxButtons.RetryCancel)!=DialogResult.Retry)return 0;
+            }
+            Install(dir,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+            Process.Start(new ProcessStartInfo(Path.Combine(dir,Name+".exe")){WorkingDirectory=dir});
+            return 0;
+        }catch(Exception ex){MessageBox.Show(ex.Message,Name);return 1;}
+    }
+    public static void Install(string dir,string desktop){
         string exe=Path.Combine(dir,Name+".exe");
         string stage=dir+"-"+Guid.NewGuid().ToString("N");
         try{
-            if(MessageBox.Show(T("Uygulamayı kapattıktan sonra kurulumu başlat. Masaüstüne kısayol eklenecek.",
-              "Close the app before installing. A desktop shortcut will be added.")+"\n\n"+dir,Name+" 1.7.3",MessageBoxButtons.OKCancel)!=DialogResult.OK)return 0;
             Extract(stage);
             if(Directory.Exists(dir)){
                 if(!File.Exists(exe))throw new IOException(T("Hedef klasör kullanımda.","Destination folder in use."));
@@ -43,12 +57,8 @@ class Setup {
                 try{Directory.Move(stage,dir);}catch{Directory.Move(backup,dir);throw;}
             }else Directory.Move(stage,dir);
             dynamic shell=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell"));
-            dynamic link=shell.CreateShortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),Name+".lnk"));
+            dynamic link=shell.CreateShortcut(Path.Combine(desktop,Name+".lnk"));
             link.TargetPath=exe;link.WorkingDirectory=dir;link.IconLocation=exe+",0";link.Save();
-            if(MessageBox.Show(T("Kurulum tamamlandı. Şimdi açılsın mı?","Installed. Launch now?"),Name,MessageBoxButtons.YesNo)==DialogResult.Yes)
-                Process.Start(new ProcessStartInfo(exe){WorkingDirectory=dir});
-            return 0;
-        }catch(Exception ex){MessageBox.Show(ex.Message,Name);return 1;}
-        finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
+        }finally{if(Directory.Exists(stage))Directory.Delete(stage,true);}
     }
 }

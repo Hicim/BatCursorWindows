@@ -8,7 +8,7 @@ try {
     $v=[version]$old
     $next="$($v.Major).$($v.Minor).$($v.Build+1)"
     $changes=@{}
-    foreach($file in 'Desktop.cs','Setup.cs','README.md','package.ps1'){
+    foreach($file in 'Desktop.cs','Setup.cs'){
         $data=[IO.File]::ReadAllText("$PWD\$file")
         if(!$data.Contains($old)){throw "Version mismatch in $file"}
         $changes[$file]=$data.Replace($old,$next)
