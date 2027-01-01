@@ -1,5 +1,11 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.10
+
+Kurulum dosyasına ve uygulamaya Windows 10/11 uyumluluk bildirimi eklendi. Kurulum adı netleştirildi ve tekrarlanan çıkış çağrıları önlendi.
+
+Added Windows 10/11 compatibility manifests for both executables, identified the installer and guarded against duplicate shutdown requests.
+
 ## 1.7.9
 
 - Önizleme artık pencere oranına göre yeniden çiziliyor. Ay, yıldızlar ve yarasa geniş ya da yüksek pencerelerde orantılı kalıyor.

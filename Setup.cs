@@ -6,7 +6,9 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Globalization;
 
-[assembly:AssemblyVersion("1.7.9.0")]
+[assembly:AssemblyVersion("1.7.10.0")]
+[assembly:AssemblyTitle("Bat Cursor Windows Setup")]
+[assembly:AssemblyDescription("Bat Cursor Windows Setup")]
 [assembly:AssemblyCompany("Hicim")]
 [assembly:AssemblyProduct("Bat Cursor Windows")]
 class Setup {
@@ -31,7 +33,7 @@ class Setup {
         try{
             if(MessageBox.Show(T("Bat Cursor Windows kurulsun mu?\n\nMasaüstüne kısayol eklenecek ve uygulama açılacak. İlk kurulumda Windows ile başlatma açıktır. Bu ayarı Sistem bölümünden değiştirebilirsin.",
               "Install Bat Cursor Windows?\n\nSetup will add a desktop shortcut and launch the app. Windows startup is enabled on first install. You can change it under System."),
-              Name+" 1.7.9",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
+              Name+" 1.7.10",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
             System.Threading.Mutex running;
             while(System.Threading.Mutex.TryOpenExisting("YarasaCursor_SingleInstance_Mutex",out running)){
                 running.Dispose();
@@ -39,7 +41,9 @@ class Setup {
                     "Right-click the bat in the system tray and choose Exit. Then click Retry."),Name,MessageBoxButtons.RetryCancel)!=DialogResult.Retry)return 0;
             }
             Install(dir,Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-            Process.Start(new ProcessStartInfo(Path.Combine(dir,Name+".exe")){WorkingDirectory=dir});
+            using(var launched=Process.Start(new ProcessStartInfo(Path.Combine(dir,Name+".exe")){WorkingDirectory=dir,UseShellExecute=false})){
+                if(launched==null)throw new InvalidOperationException(T("Uygulama açılamadı.","Could not launch the app."));
+            }
             return 0;
         }catch(Exception ex){MessageBox.Show(ex.Message,Name);return 1;}
     }

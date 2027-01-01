@@ -5,7 +5,7 @@ try {
     if (!(Test-Path "$fw\csc.exe")) { $fw = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319' }
     $out = Join-Path $PSScriptRoot 'dist\BatCursorWindows'
     New-Item -ItemType Directory -Path $out -Force | Out-Null
-    & "$fw\csc.exe" /nologo /codepage:65001 /platform:x86 /optimize+ "/lib:$fw\WPF" /reference:WindowsBase.dll,PresentationCore.dll,PresentationFramework.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll /target:winexe /win32icon:yarasa.ico "/out:$out\Bat Cursor Windows.exe" YarasaCursorApp.cs Companions.cs Desktop.cs Release.cs
+    & "$fw\csc.exe" /nologo /codepage:65001 /platform:x86 /optimize+ "/lib:$fw\WPF" /reference:WindowsBase.dll,PresentationCore.dll,PresentationFramework.dll,System.Xaml.dll,System.Windows.Forms.dll,System.Drawing.dll,System.Web.Extensions.dll /target:winexe /win32icon:yarasa.ico /win32manifest:app.manifest "/out:$out\Bat Cursor Windows.exe" YarasaCursorApp.cs Companions.cs Desktop.cs Release.cs
     if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
     Copy-Item -LiteralPath yarasa.ico,project.json -Destination $out -Force
     foreach ($dir in 'animasyonlar','animasyonlar_sticker') {

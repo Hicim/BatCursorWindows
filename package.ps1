@@ -19,6 +19,6 @@ try{
         }finally{$zip.Dispose()}
     }finally{$stream.Dispose()}
     $fw="$env:WINDIR\Microsoft.NET\Framework\v4.0.30319"
-    & "$fw\csc.exe" /nologo /codepage:65001 /optimize+ /target:winexe /win32icon:yarasa.ico /reference:System.IO.Compression.dll,System.Windows.Forms.dll,Microsoft.CSharp.dll /resource:dist\installer.payload,payload.zip /out:dist\Setup.exe Setup.cs
+    & "$fw\csc.exe" /nologo /codepage:65001 /optimize+ /target:winexe /win32icon:yarasa.ico /win32manifest:setup.manifest /reference:System.IO.Compression.dll,System.Windows.Forms.dll,Microsoft.CSharp.dll /resource:dist\installer.payload,payload.zip /out:dist\Setup.exe Setup.cs
     if($LASTEXITCODE){throw 'Setup build failed'}
 }finally{Pop-Location}

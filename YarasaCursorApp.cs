@@ -2403,6 +2403,7 @@ namespace YarasaCursor
 
         public void ExitApp()
         {
+            if (_isExiting) return;
             _isExiting = true;
             ClearNight();
             SaveSettings();
@@ -2421,7 +2422,7 @@ namespace YarasaCursor
             if (_petWin != null) _petWin.Close();
             if (_ctrlWin != null) _ctrlWin.Close();
             Program.ReleaseSingleInstance();
-            _app.Shutdown();
+            _app.Shutdown(0);
         }
     }
 
