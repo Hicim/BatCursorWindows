@@ -1,4 +1,4 @@
-﻿using System;
+﻿﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -62,7 +62,7 @@ namespace YarasaCursor
         public int ParkSeconds=600, Darkness=100;
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
-        public string PreviewBg = "dark";
+        public bool TipsDismissed;
         public double PetX = -1;
         public double PetY = -1;
     }
@@ -1429,6 +1429,10 @@ namespace YarasaCursor
             return Together;
         }
 
+        internal SpriteFrame IdlePortrait(int model){
+            AnimData data=GetAnim(Clip(model,"01_idle"));
+            return data==null?null:data.Frames[0];
+        }
         public SpriteFrame Portrait(bool pink)
         {
             AnimData d = GetAnim((pink ? "pink_" : "") + "10_both_paws");
@@ -1457,6 +1461,7 @@ namespace YarasaCursor
         }
 
         // --- Main Loop (60 FPS) ---
+        private long _lastPreviewPaint, _lastRestPaint;
         private void OnTick(object sender, EventArgs e)
         {
             if (_gamePaused) return;
@@ -1467,7 +1472,7 @@ namespace YarasaCursor
             double dtSec = dtMs / 1000.0;
 
             // 1) Update control panel preview animation
-            if (_ctrlWin != null && _ctrlWin.IsVisible && _ctrlWin.WindowState != WindowState.Minimized)
+            if (_ctrlWin != null && _ctrlWin.PreviewOpen && _ctrlWin.IsVisible && _ctrlWin.WindowState != WindowState.Minimized)
             {
                 AnimData pData = GetAnim(_ctrlWin.PreviewId);
                 if (pData != null && pData.Frames.Count > 0)
@@ -1479,7 +1484,10 @@ namespace YarasaCursor
                         _previewElapsedMs -= pData.DelaysMs[_previewFrameIndex];
                         _previewFrameIndex = (_previewFrameIndex + 1) % pData.Frames.Count;
                     }
-                    _ctrlWin.SetPreviewFrame(pData.Frames[_previewFrameIndex]);
+                    if(now-_lastPreviewPaint>=30){
+                        _lastPreviewPaint=now;
+                        _ctrlWin.SetPreviewFrame(pData.Frames[_previewFrameIndex]);
+                    }
                 }
             }
 
@@ -1533,7 +1541,11 @@ namespace YarasaCursor
                     // Keep the rising Zs readable regardless of the last travel direction.
                     bool reverse=Girl(MainBat)&&(_currentAnim=="02_walk"||_currentAnim=="03_run");
                     bool mirror=_settings.FlipDirection&&(_facingRight^reverse)&&_currentAnim!=HangingSleep;
-                    _petWin.SetFrame(aData.Frames[_frameIndex],mirror,MainBat);
+                    bool resting=_currentAnim=="01_idle"||_currentAnim=="06_sleep"||_currentAnim==HangingSleep;
+                    if(!resting||now-_lastRestPaint>=30||_frameIndex==0){
+                        _petWin.SetFrame(aData.Frames[_frameIndex],mirror,MainBat);
+                        _lastRestPaint=now;
+                    }
                 }
                 if (_isRoaming && !ContinuousRoam)
                 {
@@ -2050,9 +2062,23 @@ namespace YarasaCursor
             _idleSeconds = 0;
         }
 
+        private static ControlTemplate MenuTemplate(string type,string content){
+            return (ControlTemplate)System.Windows.Markup.XamlReader.Parse(
+                @"<ControlTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation' xmlns:x='http://schemas.microsoft.com/winfx/2006/xaml' TargetType='"+type+"'>"+content+"</ControlTemplate>");
+        }
+        private static class MenuStyles {
+            internal static readonly ControlTemplate Surface=MenuTemplate("ContextMenu",
+                "<Border Background='#252525' BorderBrush='#464646' BorderThickness='1' CornerRadius='8' Padding='4'><ScrollViewer VerticalScrollBarVisibility='Auto' HorizontalScrollBarVisibility='Disabled'><ItemsPresenter/></ScrollViewer></Border>");
+            internal static readonly ControlTemplate Row=MenuTemplate("MenuItem",
+                @"<Border x:Name='item' Background='Transparent' Padding='16,6' CornerRadius='4' MinWidth='212'>
+                  <TextBlock Text='{TemplateBinding Header}' Foreground='#FAFAFA'/></Border>
+                  <ControlTemplate.Triggers><Trigger Property='IsHighlighted' Value='True'><Setter TargetName='item' Property='Background' Value='#414141'/></Trigger></ControlTemplate.Triggers>");
+            internal static readonly ControlTemplate Rule=MenuTemplate("Separator","<Border Height='1' Background='#444444' Margin='4,3'/>");
+        }
         public ContextMenu BuildPetContextMenu()
         {
-            ContextMenu cm = new ContextMenu();
+            ContextMenu cm = new ContextMenu {FontFamily=new FontFamily("Segoe UI"), FontSize=13};
+            cm.Template=MenuStyles.Surface;
             cm.Opened += delegate { _menuOpen = true; };
             cm.Closed += delegate { _menuOpen = false; };
             Separator pending = null;
@@ -2066,6 +2092,10 @@ namespace YarasaCursor
             }
             if (cm.Items.Count == 0)
                 cm.Items.Add(MakeMenuItem("order", L.T("Menü Sırasını Düzenle", "Edit menu order"), delegate { ShowControlPanel(); _ctrlWin.EditMenuOrder(); }));
+            foreach(Control entry in cm.Items){
+                if(entry is MenuItem)entry.Template=MenuStyles.Row;
+                else entry.Template=MenuStyles.Rule;
+            }
             return cm;
         }
 
@@ -2148,7 +2178,12 @@ namespace YarasaCursor
             return mi;
         }
 
-        // --- System Tray ---
+        private sealed class TrayColors:Forms.ProfessionalColorTable{
+            public override Drawing.Color MenuItemSelected {get{return Drawing.Color.FromArgb(65,65,65);}}
+            public override Drawing.Color MenuItemBorder {get{return MenuItemSelected;}}
+            public override Drawing.Color MenuBorder {get{return MenuItemSelected;}}
+            public override Drawing.Color ToolStripDropDownBackground {get{return Drawing.Color.FromArgb(37,37,37);}}
+        }
         private void InitTray()
         {
             _tray = new Forms.NotifyIcon();
@@ -2164,7 +2199,9 @@ namespace YarasaCursor
                 _tray.Icon = Drawing.SystemIcons.Application;
             }
 
-            Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip();
+            Forms.ContextMenuStrip menu = new Forms.ContextMenuStrip{
+                ShowImageMargin=false,BackColor=Drawing.Color.FromArgb(37,37,37),ForeColor=Drawing.Color.White,
+                Renderer=new Forms.ToolStripProfessionalRenderer(new TrayColors())};
             menu.Items.Add(L.T("Kontrol Panelini Aç", "Open control panel"), null, delegate { ShowControlPanel(); });
             menu.Items.Add(L.T("Yarasayı Göster / Gizle", "Show / hide bat"), null, delegate { TogglePetVisible(); });
             menu.Items.Add(L.T("Otomatik Takip Modu", "Auto follow"), null, delegate { EnableAutoMode(); });
@@ -2306,7 +2343,10 @@ namespace YarasaCursor
                 {
                     string txt = File.ReadAllText(_settingsPath);
                     AppSettings loaded = _json.Deserialize<AppSettings>(txt);
-                    if (loaded != null) _settings = loaded;
+                    if (loaded != null){
+                        _settings=loaded;
+                        if(!txt.Contains("\"TipsDismissed\""))_settings.TipsDismissed=true;
+                    }
                 }
             }
             catch { }
@@ -2488,7 +2528,7 @@ namespace YarasaCursor
         {
             if (op < 0.05) op = 0.05;
             if (op > 1.0) op = 1.0;
-            Opacity = op;
+            if(Math.Abs(Opacity-op)>.0001)Opacity=op;
         }
 
         internal void SetProp(WriteableBitmap bitmap,double size,bool top)
@@ -2508,7 +2548,11 @@ namespace YarasaCursor
 
         public void SetPosition(double centerX, double centerY)
         {
-            double x = centerX - _size * 0.5, y = centerY - _size * 0.5;
+            // Only move the layered window when its physical pixel changes.
+            var source=PresentationSource.FromVisual(this);
+            Matrix scale=source==null?Matrix.Identity:source.CompositionTarget.TransformToDevice;
+            double x=Math.Round((centerX-_size*.5)*scale.M11)/scale.M11;
+            double y=Math.Round((centerY-_size*.5)*scale.M22)/scale.M22;
             if (Left != x) Left = x;
             if (Top != y) Top = y;
         }
@@ -2520,8 +2564,15 @@ namespace YarasaCursor
         private readonly PetController _ctrl;
         private SolidColorBrush _bgPage = BrushFromHex("#18161F");
         private SolidColorBrush _bgCard = BrushFromHex("#221F2D");
-        private SolidColorBrush _bgStagePink = BrushFromHex("#EAC7CF");
-        private SolidColorBrush _bgStageDark = BrushFromHex("#2A2636");
+        private FrameworkElement _choices;
+        private Button _browse;
+        private DockPanel _hints;
+        internal bool PreviewOpen {get{return _choices!=null&&_choices.Visibility==Visibility.Visible;}}
+        private void ShowStill(){
+            if(PreviewOpen)return;
+            var still=_ctrl.IdlePortrait(Model);
+            if(still!=null)SetPreviewFrame(still);
+        }
         private SolidColorBrush _bgPill = BrushFromHex("#2E2A3C");
         private SolidColorBrush _bgAccent = BrushFromHex("#D94B72");
         private SolidColorBrush _fgText = BrushFromHex("#F2ECF5");
@@ -2794,7 +2845,8 @@ namespace YarasaCursor
             string icoPath = System.IO.Path.Combine(_ctrl.BaseDir, "yarasa.ico");
             if (File.Exists(icoPath))
             {
-                try { logo.Source = BitmapFrame.Create(new Uri(icoPath, UriKind.Absolute)); } catch { }
+                try { var frames=new IconBitmapDecoder(new Uri(icoPath,UriKind.Absolute),BitmapCreateOptions.PreservePixelFormat,BitmapCacheOption.OnLoad).Frames;
+                foreach(var frame in frames)if(frame.PixelWidth==64)logo.Source=frame; } catch { }
             }
             brand.Children.Add(logo);
 
@@ -2888,13 +2940,13 @@ namespace YarasaCursor
 
             _stageBorder = new Border();
             _stageBorder.CornerRadius = new CornerRadius(14);
-            _stageBorder.Background = _bgStagePink;
+            _stageBorder.Background=NightSky();
             _stageBorder.Margin = new Thickness(0, 0, 0, 10);
 
             Grid stageGrid = new Grid();
             _floorShadow = new Ellipse();
             _floorShadow.Width=88; _floorShadow.Height=12;
-            _floorShadow.Fill = new SolidColorBrush(Color.FromArgb(40, 60, 25, 40));
+            _floorShadow.Fill=new SolidColorBrush(Color.FromArgb(80,0,0,0));
             _floorShadow.VerticalAlignment = VerticalAlignment.Bottom;
             _floorShadow.Margin=new Thickness(0,0,0,16);
             stageGrid.Children.Add(_floorShadow);
@@ -2911,7 +2963,7 @@ namespace YarasaCursor
             var roster=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Columns=6,Margin=new Thickness(0,1,0,10)};
             for(int i=0;i<6;i++){
                 int model=i;
-                Image icon=new Image{Width=39,Height=39,Stretch=Stretch.Uniform};
+                Image icon=new Image{Width=60,Height=60,Stretch=Stretch.Uniform};
                 RenderOptions.SetBitmapScalingMode(icon,BitmapScalingMode.NearestNeighbor);
                 _icons[i]=icon;
                 var stack=new StackPanel();
@@ -2932,16 +2984,6 @@ namespace YarasaCursor
             leftStack.Children.Add(roster);
             ProfileControls(leftStack);
 
-            // Background color swatches in top-right of stage
-            StackPanel swatches = new StackPanel();
-            swatches.Orientation = Orientation.Horizontal;
-            swatches.HorizontalAlignment = HorizontalAlignment.Right;
-            swatches.VerticalAlignment = VerticalAlignment.Top;
-            swatches.Margin = new Thickness(0, 10, 10, 0);
-            swatches.Children.Add(MakeSwatch("#EAC7CF", "pink", "Pembe"));
-            swatches.Children.Add(MakeSwatch("#23202E", "dark", L.T("Ay ışığı", "Moonlight")));
-            swatches.Children.Add(MakeSwatch("#FFFFFF", "light", L.T("Beyaz", "White")));
-            stageGrid.Children.Add(swatches);
 
             _stageBorder.Child = stageGrid;
             leftPanel.Children.Add(_stageBorder);
@@ -2989,6 +3031,14 @@ namespace YarasaCursor
                 _animButtons[id] = b;
                 wrap.Children.Add(b);
             }
+            _choices=wrap;
+            wrap.Visibility=Visibility.Collapsed;
+            _browse=MakePillButton("",delegate{
+                wrap.Visibility=PreviewOpen?Visibility.Collapsed:Visibility.Visible;
+                HighlightActiveAnim();
+            },new Thickness(8,9,8,9));
+            _browse.Margin=new Thickness(2,2,2,5);
+            leftStack.Children.Add(_browse);
             leftStack.Children.Add(wrap);
 
             _tip = new TextBlock();
@@ -2998,6 +3048,28 @@ namespace YarasaCursor
             _tip.Margin = new Thickness(2, 10, 2, 0);
             _mutedTexts.Add(_tip);
             leftStack.Children.Add(_tip);
+            if(!_ctrl.Settings.TipsDismissed){
+                var hints=_hints=new DockPanel{Margin=new Thickness(2,10,2,0)};
+                var help=new TextBlock{FontSize=12,TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center};
+                string[] tips={
+                    L.T("Yarasaya sağ tıklayarak hareketleri seçebilirsin.","Right-click your bat to choose an action."),
+                    L.T("Grup sekmesinde Dene’ye basıp fareyi iki saniye sabit tut.","In Group, click Try and hold the mouse still for two seconds."),
+                    L.T("Paneli kapattığında yarasa çalışmaya devam eder. Tepsiden tekrar açabilirsin.","Closing the panel keeps the bat running. Reopen it from the system tray.")};
+                int page=0;
+                Button next=null;
+                Action render=delegate{
+                    help.Text=(page+1)+"/3   "+tips[page];
+                    next.Content=page==2?L.T("Bitti","Done"):L.T("Sonraki","Next");
+                };
+                next=MakePillButton("",delegate{
+                    if(++page<3){render();return;}
+                    hints.Visibility=Visibility.Collapsed;
+                    _ctrl.Settings.TipsDismissed=true;_ctrl.SaveSettings();
+                },new Thickness(10,6,10,6));
+                render();_staticButtons.Add(next);_mutedTexts.Add(help);
+                DockPanel.SetDock(next,Dock.Right);hints.Children.Add(next);hints.Children.Add(help);
+                leftStack.Children.Add(hints);
+            }
 
             _leftCard = Card(leftPanel, new Thickness(16));
             Grid.SetColumn(_leftCard, 0);
@@ -3371,51 +3443,6 @@ namespace YarasaCursor
             dialog.ShowDialog();
         }
 
-        private Button MakeSwatch(string hex, string key, string tip)
-        {
-            Button b = new Button();
-            b.Width = 22; b.Height = 22;
-            b.Margin = new Thickness(5, 0, 0, 0);
-            b.ToolTip = tip;
-            b.Cursor = Cursors.Hand;
-            b.Background = BrushFromHex(hex);
-            b.BorderThickness = new Thickness(0);
-
-            ControlTemplate tpl = new ControlTemplate(typeof(Button));
-            FrameworkElementFactory el = new FrameworkElementFactory(typeof(Border));
-            el.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Button.BackgroundProperty));
-            el.SetValue(Border.CornerRadiusProperty, new CornerRadius(11));
-            el.SetValue(Border.BorderBrushProperty, Brushes.White);
-            el.SetValue(Border.BorderThicknessProperty, new Thickness(2));
-            tpl.VisualTree = el;
-            b.Template = tpl;
-            b.Click += delegate
-            {
-                _ctrl.Settings.PreviewBg = key;
-                _ctrl.SaveSettings();
-                ApplyStageBg(key);
-            };
-            return b;
-        }
-
-        private void ApplyStageBg(string key)
-        {
-            if (key == "dark")
-            {
-                _stageBorder.Background=NightSky();
-                _floorShadow.Fill = new SolidColorBrush(Color.FromArgb(80, 0, 0, 0));
-            }
-            else if (key == "light")
-            {
-                _stageBorder.Background = Brushes.White;
-                _floorShadow.Fill = new SolidColorBrush(Color.FromArgb(30, 40, 30, 50));
-            }
-            else
-            {
-                _stageBorder.Background = _bgStagePink;
-                _floorShadow.Fill = new SolidColorBrush(Color.FromArgb(40, 60, 25, 40));
-            }
-        }
 
         private void ApplyTheme(bool dark)
         {
@@ -3518,7 +3545,7 @@ namespace YarasaCursor
         {
             if(_lastModel!=Model){ _previewImg.Tag=null; _lastModel=Model; }
             frame.Draw(_previewImg,Model);
-            _floorShadow.Visibility = PreviewId.EndsWith(PetController.HangingSleep)
+            _floorShadow.Visibility = PreviewOpen && PreviewId.EndsWith(PetController.HangingSleep)
                 ? Visibility.Hidden : Visibility.Visible;
         }
 
@@ -3534,6 +3561,10 @@ namespace YarasaCursor
         public void HighlightActiveAnim()
         {
             RefreshTeam();
+            _browse.Content=PreviewOpen?L.T("Animasyonları kapat  ▴","Close animations  ▴"):L.T("Animasyon önizlemeleri  ▾","Animation previews  ▾");
+            SetPillActive(_browse,PreviewOpen);
+            if(_hints!=null)_hints.Visibility=PreviewOpen||_ctrl.Settings.TipsDismissed?Visibility.Collapsed:Visibility.Visible;
+            ShowStill();
             for(int i=0;i<6;i++){
                 SpriteFrame portrait=_ctrl.Portrait(i==1||i==5);
                 if(portrait!=null)portrait.Draw(_icons[i],i);
@@ -3616,7 +3647,7 @@ namespace YarasaCursor
             _chkShadow.IsChecked = s.ShowShadow;
             _chkStartup.IsChecked = s.RunAtStartup;
 
-            ApplyStageBg(s.PreviewBg);
+            ShowStill();
             HighlightActiveAnim();
             _ctrl.UpdateStatusLabel();
             _updatingUI = false;

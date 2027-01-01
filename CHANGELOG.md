@@ -1,5 +1,14 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.5
+
+- Orijinal bekleme karesinden şeffaf yarasa simgesi ve daha büyük karakter portreleri.
+- Sabit gece manzarası ve açılır animasyon önizlemeleri. Kapalıyken önizleme animasyonu durur.
+- Koyu sağ tık menüleri ve yeni kullanıcılar için üç kısa ipucu.
+- Bekleme ve uyku sırasında daha az çizim, hareket sırasında piksel hizalama.
+
+Transparent idle bat icon, larger portraits, collapsible previews, dark context menus and first-run tips. Reduced idle rendering and pixel-aligned movement.
+
 ## 1.7.4
 
 Setup.exe dosyasını açıp kurulumu onayla. Uygulama otomatik açılır ve masaüstüne Bat Cursor Windows kısayolu eklenir. Güncelleme yapıyorsan önce tepsideki yarasaya sağ tıklayıp Çıkış seçeneğini kullan.
