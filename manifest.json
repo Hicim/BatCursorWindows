@@ -360,6 +360,204 @@
     "stickerBytes": 45887
   },
   {
+    "id": "41_sneeze",
+    "name": "Sneeze",
+    "tr": "Hapşırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28718,
+    "stickerBytes": 37066
+  },
+  {
+    "id": "42_scratch",
+    "name": "Scratch",
+    "tr": "Kaşınma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 24939,
+    "stickerBytes": 32385
+  },
+  {
+    "id": "43_hiccup",
+    "name": "Hiccup",
+    "tr": "Hıçkırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 33214,
+    "stickerBytes": 42011
+  },
+  {
+    "id": "44_blush",
+    "name": "Blush",
+    "tr": "Utanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 20382,
+    "stickerBytes": 26119
+  },
+  {
+    "id": "45_cry",
+    "name": "Cry",
+    "tr": "Ağlama",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 20844,
+    "stickerBytes": 26746
+  },
+  {
+    "id": "46_laugh",
+    "name": "Laugh",
+    "tr": "Kahkaha",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 31166,
+    "stickerBytes": 39811
+  },
+  {
+    "id": "47_groom",
+    "name": "Groom",
+    "tr": "Kanat temizle",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28715,
+    "stickerBytes": 37154
+  },
+  {
+    "id": "48_dizzy",
+    "name": "Dizzy",
+    "tr": "Baş dönmesi",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28697,
+    "stickerBytes": 40424
+  },
+  {
+    "id": "49_gasp",
+    "name": "Gasp",
+    "tr": "Şaşkınlık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 37170,
+    "stickerBytes": 46782
+  },
+  {
+    "id": "50_flower",
+    "name": "Flower",
+    "tr": "Çiçek ver",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 26278,
+    "stickerBytes": 32744
+  },
+  {
+    "id": "51_embrace",
+    "name": "Embrace",
+    "tr": "Sarılma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 21991,
+    "stickerBytes": 28448
+  },
+  {
+    "id": "52_sulk",
+    "name": "Sulk",
+    "tr": "Küsme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 21924,
+    "stickerBytes": 29802
+  },
+  {
+    "id": "53_read",
+    "name": "Read",
+    "tr": "Kitap oku",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 25465,
+    "stickerBytes": 31728
+  },
+  {
+    "id": "54_music",
+    "name": "Headphones",
+    "tr": "Kulaklık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29537,
+    "stickerBytes": 38082
+  },
+  {
+    "id": "55_photo",
+    "name": "Camera",
+    "tr": "Fotoğraf",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29737,
+    "stickerBytes": 37579
+  },
+  {
+    "id": "56_rain",
+    "name": "Umbrella",
+    "tr": "Şemsiye",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36345,
+    "stickerBytes": 50938
+  },
+  {
+    "id": "57_star",
+    "name": "Catch star",
+    "tr": "Yıldız yakala",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28567,
+    "stickerBytes": 37858
+  },
+  {
+    "id": "58_peek",
+    "name": "Peek",
+    "tr": "Saklanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 13886,
+    "stickerBytes": 17880
+  },
+  {
+    "id": "59_dream",
+    "name": "Dream",
+    "tr": "Rüya",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 23977,
+    "stickerBytes": 31908
+  },
+  {
+    "id": "60_win",
+    "name": "Victory",
+    "tr": "Zafer dansı",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 33406,
+    "stickerBytes": 45576
+  },
+  {
+    "id": "61_type",
+    "name": "Type",
+    "tr": "Yazı yaz",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29966,
+    "stickerBytes": 37415
+  },
+  {
+    "id": "62_swing",
+    "name": "Swing",
+    "tr": "Sallanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 19622,
+    "stickerBytes": 24563
+  },
+  {
     "id": "pink_01_idle",
     "name": "Pink · Idle",
     "tr": "Pembe · Bekleme",
@@ -718,5 +916,203 @@
     "avgDelayMs": 90,
     "transBytes": 44507,
     "stickerBytes": 55024
+  },
+  {
+    "id": "pink_41_sneeze",
+    "name": "Pink · Sneeze",
+    "tr": "Pembe · Hapşırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36865,
+    "stickerBytes": 45351
+  },
+  {
+    "id": "pink_42_scratch",
+    "name": "Pink · Scratch",
+    "tr": "Pembe · Kaşınma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 33116,
+    "stickerBytes": 40243
+  },
+  {
+    "id": "pink_43_hiccup",
+    "name": "Pink · Hiccup",
+    "tr": "Pembe · Hıçkırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 42488,
+    "stickerBytes": 51532
+  },
+  {
+    "id": "pink_44_blush",
+    "name": "Pink · Blush",
+    "tr": "Pembe · Utanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28119,
+    "stickerBytes": 33729
+  },
+  {
+    "id": "pink_45_cry",
+    "name": "Pink · Cry",
+    "tr": "Pembe · Ağlama",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 28725,
+    "stickerBytes": 34095
+  },
+  {
+    "id": "pink_46_laugh",
+    "name": "Pink · Laugh",
+    "tr": "Pembe · Kahkaha",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 39302,
+    "stickerBytes": 48134
+  },
+  {
+    "id": "pink_47_groom",
+    "name": "Pink · Groom",
+    "tr": "Pembe · Kanat temizle",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36547,
+    "stickerBytes": 44832
+  },
+  {
+    "id": "pink_48_dizzy",
+    "name": "Pink · Dizzy",
+    "tr": "Pembe · Baş dönmesi",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36401,
+    "stickerBytes": 48451
+  },
+  {
+    "id": "pink_49_gasp",
+    "name": "Pink · Gasp",
+    "tr": "Pembe · Şaşkınlık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 46888,
+    "stickerBytes": 56676
+  },
+  {
+    "id": "pink_50_flower",
+    "name": "Pink · Flower",
+    "tr": "Pembe · Çiçek ver",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34629,
+    "stickerBytes": 40692
+  },
+  {
+    "id": "pink_51_embrace",
+    "name": "Pink · Embrace",
+    "tr": "Pembe · Sarılma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29363,
+    "stickerBytes": 35666
+  },
+  {
+    "id": "pink_52_sulk",
+    "name": "Pink · Sulk",
+    "tr": "Pembe · Küsme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29202,
+    "stickerBytes": 37093
+  },
+  {
+    "id": "pink_53_read",
+    "name": "Pink · Read",
+    "tr": "Pembe · Kitap oku",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29719,
+    "stickerBytes": 35926
+  },
+  {
+    "id": "pink_54_music",
+    "name": "Pink · Headphones",
+    "tr": "Pembe · Kulaklık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 37834,
+    "stickerBytes": 46739
+  },
+  {
+    "id": "pink_55_photo",
+    "name": "Pink · Camera",
+    "tr": "Pembe · Fotoğraf",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 37459,
+    "stickerBytes": 45383
+  },
+  {
+    "id": "pink_56_rain",
+    "name": "Pink · Umbrella",
+    "tr": "Pembe · Şemsiye",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 44601,
+    "stickerBytes": 59869
+  },
+  {
+    "id": "pink_57_star",
+    "name": "Pink · Catch star",
+    "tr": "Pembe · Yıldız yakala",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 37159,
+    "stickerBytes": 46504
+  },
+  {
+    "id": "pink_58_peek",
+    "name": "Pink · Peek",
+    "tr": "Pembe · Saklanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 17802,
+    "stickerBytes": 21814
+  },
+  {
+    "id": "pink_59_dream",
+    "name": "Pink · Dream",
+    "tr": "Pembe · Rüya",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29857,
+    "stickerBytes": 37628
+  },
+  {
+    "id": "pink_60_win",
+    "name": "Pink · Victory",
+    "tr": "Pembe · Zafer dansı",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 41716,
+    "stickerBytes": 54177
+  },
+  {
+    "id": "pink_61_type",
+    "name": "Pink · Type",
+    "tr": "Pembe · Yazı yaz",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 38206,
+    "stickerBytes": 45794
+  },
+  {
+    "id": "pink_62_swing",
+    "name": "Pink · Swing",
+    "tr": "Pembe · Sallanma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 27712,
+    "stickerBytes": 32944
   }
 ]

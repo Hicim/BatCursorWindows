@@ -8,6 +8,8 @@
 
 ## Gece ve arkadaşları
 
+**Bat Life 2.0.1** · 62 animasyon. Hareket menüsünde pencereye tutunmayı açıp bir pencereyi başlık çubuğundan sürükle. Grup menüsünde Kelebek kovalamaca veya Mevsimsel hareketler seçeneğini dene.
+
 **Sistem → Canlı FPS sayacını göster** seçeneğiyle güncelleme hızını, FPS hedefini ve saniyedeki poz değişimini takip edebilirsin. Hareketsizken güç tasarrufu için hız düşer.
 
 Gece imlecini takip eder. Fareyi dinlendirdiğinde Pembe, Mavi, Nane, Tarçın ve Leylak da gelir. Altısı birlikte kelebek kovalar, top oynar veya bir pencereye baş aşağı asılıp uyur. Fareyi oynattığında arkadaşlar ayrılır.

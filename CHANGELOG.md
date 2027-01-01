@@ -1,5 +1,21 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 2.0.1 · Bat Life
+
+### Türkçe
+
+- Yarasa, sürüklediğin pencerenin üst kenarına imlecin yanından tutunur. Uzaktaysa takip hızında yaklaşır. Yaklaşırken bırakırsan tutunmaz.
+- Kelebek önce görünür. Yarasalar farklı anlarda peşine düşer. Mevsim efektleri yarasaların bulunduğu yerlere gider.
+- Grup etkinlikleri uzadı. Top oyununda üç tur paslaşılır. Peş peşe uçuş yalnızca kendi etkinliğinde başlar.
+- Bat Life ile 62 animasyon, enerji ve ruh hali, anı defteri, güç tasarrufu ve ayar aktarımı geliyor. Test sürümündeki gardırop kaldırıldı.
+
+### English
+
+- Bats approach dragged windows at follow speed and swing beside the pointer only while the drag continues.
+- Butterflies appear before the staggered chase. Weather moves between bats in place.
+- Longer group activities, three rounds of passes and smoother transitions without extra line-ups.
+- Bat Life includes 62 animations, energy, moods, memories, power saving and settings transfer. The experimental wardrobe has been removed.
+
 ## 1.8.8
 
 - Sistem sekmesindeki canlı sayaç güncelleme hızını, FPS hedefini ve saniyede değişen poz sayısını gösteriyor. Animasyonlar sekmesinde önizlemeyi, diğer sekmelerde takipçiyi ölçüyor.

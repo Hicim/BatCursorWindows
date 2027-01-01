@@ -53,13 +53,35 @@ function draw(n,i,count,pink) {
  case 37:y=35+2*s;l=r=3+s;angle=.18*s;blink=c<-.65;break
  case 38:y=35+Math.abs(2*s);feet=3*s;l=4+3*s;r=4-3*s;angle=.06*c;break
  case 39:y=30+pulse;angle=Math.PI+.13*s;l=r=-4;break
+ case 41:angle=-.36*s;y=35-6*pulse**6;blink=pulse>.68;mouth=pulse>.8;l=r=2+11*pulse**4;break
+ case 42:l=-6;r=8+7*Math.sin(4*t);angle=.22;blink=true;break
+ case 43:y=36-8*pulse**8;high=1+.18*pulse**8;mouth=pulse>.65;break
+ case 44:y=36+3*pulse;l=r=-3;blink=true;angle=.15*s;break
+ case 45:y=36+Math.cos(3*t);l=r=-4;blink=true;break
+ case 46:joy=true;mouth=true;angle=.22*s;y=33+4*Math.cos(3*t);break
+ case 47:angle=.42*s;l=6+9*s;r=6-9*s;blink=true;break
+ case 48:angle=.33*s;x+=4*s;l=r=3;blink=true;break
+ case 49:mouth=true;high=1+.14*pulse;y=36-7*pulse;l=r=12*pulse;break
+ case 50:joy=true;x+=4*pulse;l=-3;r=4+4*pulse;break
+ case 51:joy=true;l=r=-3;y=36+pulse;wide=1.1;break
+ case 52:blink=true;angle=-.22; x=29-2*pulse;l=r=-5;break
+ case 53:l=r=-5;y=35+Math.sin(t*2);angle=.1*s;break
+ case 54:joy=true;angle=.15*s;y=32+3*Math.sin(3*t);l=r=4+3*s;break
+ case 55:l=2;r=3;blink=pulse>.88;break
+ case 56:y=39+s;l=r=0;high=.87;break
+ case 57:y=38-12*pulse;r=1+13*pulse;l=3;joy=pulse>.7;break
+ case 58:x=31+7*s;y=47-15*pulse;l=r=-6;break
+ case 59:blink=true;y=41+pulse;high=.56;wide=1.35;l=r=-8;break
+ case 60:x+=5*s;joy=true;angle=.28*s;l=r=14*Math.abs(s);y=38-12*Math.abs(s);break
+ case 61:y=35+c;l=2+4*Math.sin(4*t);r=4-l;break
+ case 62:angle=Math.PI+.38*s;x=32+15*Math.sin(angle);y=15-15*Math.cos(angle);l=r=-3;break
  case 40:y=35+2*c;angle=.12*s;l=r=6+3*c;joy=true;break
  case 32:y=37-7*Math.abs(s);l=r=4+10*Math.abs(s);angle=.16*c;joy=true;break
  case 25:y=33+3*s;l=r=7+8*c;joy=true;break
  }
  x=round(x);y=round(y)
  const shadow=round(Math.min(12,Math.max(4,(y-14)*.5)))
- if(n!==18&&n!==11)for(let j=-shadow;j<=shadow;j++){dot(32+j,53,4);if(Math.abs(j)<shadow-2){dot(32+j,52,4);dot(32+j,54,4)}}
+ if(n!==18&&n!==11&&n!==62)for(let j=-shadow;j<=shadow;j++){dot(32+j,53,4);if(Math.abs(j)<shadow-2){dot(32+j,52,4);dot(32+j,54,4)}}
  const local=Buffer.alloc(64*64)
  function pt(u,v,k){local[32+round(u)+64*(32+round(v))]=k}
  function ellipse(u,v,a,d,k){
@@ -113,6 +135,11 @@ function draw(n,i,count,pink) {
   if(local[pos])dot(k,j,local[pos])
   else if(local[pos-1]||local[pos+1]||local[pos-64]||local[pos+64])dot(k,j,ink)
  }
+ if(n===62){
+  // The toes stay on the same title-bar pixel while the wings swing below.
+  b.fill(0,0,64*15)
+  for(const d of [-1,1])stamp(30+4*d,15,['4444','4  4','4  4'])
+ }
  if(n===6||n===18){
   stamp(46,29-round(phase*11),['666',' 6 ','666'])
   stamp(49,20-round(phase*10),['3333','  3 ',' 3  ','3333'])
@@ -123,6 +150,27 @@ function draw(n,i,count,pink) {
  if(n===22)heart(39+19*phase,25-13*Math.sin(phase*Math.PI),i>=2&&i<count-2)
  if(n===23&&pulse>.7)star(59,17+2*s)
  if(n===24)star(x-17,y-13-2*c)
+ if(n===41&&pulse>.7)for(let j=0;j<6;j++)star(x+11+round(16*pulse**5),y-11+j*3)
+ if(n===42)stamp(x+6,y-7+3*Math.sin(4*t),['444','666','444'])
+ if(n===43&&pulse>.65)bubble(b,phase,'wow')
+ if(n===44)for(let d of [-1,1])stamp(x+5*d-2,y,['55555','99999'])
+ if(n===45)for(let d of [-1,1])stamp(x+4*d,y+13*((phase*2)%1),['6','67','6'])
+ if(n===46)for(let d of [-1,1])star(x+14*d,y-8+4*c)
+ if(n===47)for(let d of [-1,1])star(x+15*d,y-5+8*d*s)
+ if(n===48)for(let k=0;k<4;k++)star(x+14*Math.cos(t+k*1.57),11+4*Math.sin(t+k*1.57))
+ if(n===49)bubble(b,phase,'wow')
+ if(n===50)stamp(x+9,y-9-4*pulse,['  99  ',' 9999 ','99ff99','99ff99',' 9999 ','  99  ','  4   ','  4 44','  444 ','  4   ','  4   '])
+ if(n===51)for(let d of [-1,1])for(let u=0;u<16;u++)for(let v=0;v<5;v++)dot(x+d*(14-u),y+3+4*Math.sin(u*.21)+v-2*pulse,v===0?ink:wing)
+ if(n===52)stamp(x+14,y-11+3*s,[' 999 ','9 9 9',' 999 ','9 9 9',' 999 '])
+ if(n===53){for(let d of [-1,1])for(let u=0;u<13;u++)for(let v=0;v<10;v++)dot(x+u*d,y+v+6-round(u/5),!u||v===9||u===12?3:v%3===2?6:7);star(x+8*s,y+3)}
+ if(n===54){for(let d of [-1,1])stamp(x+10*d-2,y-6,['44444','46664','45554','45554','44444']);for(let u=-10;u<=10;u++)dot(x+u,y-7-round(5*Math.cos(u*.15)),4);stamp(x+15,y-14+4*s,[' 555',' 5 5','55 5','55  '])}
+ if(n===55){stamp(x-6,y+1,['  44  444   ','444444444444','422266662ff4','422677776224','422676676224','422677776224','422266662224','444444444444']);if(pulse>.85)star(x+7,y)}
+ if(n===56){for(let j=0;j<13;j++)stamp(j*5,56*((phase+j*.17)%1),[' 6','6 ']);for(let u=-22;u<=22;u++)for(let v=0;v<11-10*(u/23)**2;v++)dot(32+u,8+10*(u/23)**2+v,Math.floor((u+22)/8)%2?9:5);for(let v=19;v<45;v++)dot(42,v,4)}
+ if(n===57)stamp(46,14+10*c,['  f  ','fffff',' fff ','f   f'])
+ if(n===58)for(let u=10;u<54;u++)for(let v=42;v<63;v++)dot(u,v,0)
+ if(n===59){bubble(b,phase,'love');stamp(46,6,['4     4','44   44','4444444','4174714',' 44444 '])}
+ if(n===60)for(let j=0;j<8;j++)star(7+j*7,4+40*((phase+j*.37)%1))
+ if(n===61){for(let j=0;j<3;j++)for(let k=0;k<9;k++)stamp(19+k*3,43+j*3,['44','66']);for(let d of [-1,1])stamp(30+d*6,41+2*d*Math.sin(t*4),['5555','5555'])}
  if(n===33){
   for(const d of [-1,1])for(let u=0;u<10;u++){
    const h=y+4+round(3*Math.sin(u*.35)+pulse)
@@ -221,6 +269,28 @@ for(const [id,name,tr] of [
  ['21_greet','Greeting','Selam'],['22_heart','Send a heart','Kalp Gönder'],['23_high_five','High five','Çak Beşlik'],['24_dance','Duo dance','Dans'],['25_hearts','Heart shower','Kalp Yağmuru']
  ,['26_figure','Figure eight','Sekiz Çiz'],['27_doze','Doze','Şekerleme'],['28_curious','Curious','Merak'],['29_love','Love note','Kalp Mesajı'],['30_flip','Sky flip','Hava Taklası'],['31_song','Humming','Melodi'],['32_party','Confetti','Konfeti']
  ,['33_hug','Cursor hug','İmlece Sarıl'],['34_wow','Surprise','Şaşırma'],['35_watch','Watch','İzleme'],['36_laugh','Giggle','Kıkırdama'],['37_idea','Idea','Fikir'],['38_ledge','Ledge walk','Kenarda Yürü'],['39_cling','Hang on','Pencereye Asıl'],['40_spark','Admire','Hayranlık']
+ ,["41_sneeze","Sneeze","Hapşırma"],
+ ["42_scratch","Scratch","Kaşınma"],
+ ["43_hiccup","Hiccup","Hıçkırma"],
+ ["44_blush","Blush","Utanma"],
+ ["45_cry","Cry","Ağlama"],
+ ["46_laugh","Laugh","Kahkaha"],
+ ["47_groom","Groom","Kanat temizle"],
+ ["48_dizzy","Dizzy","Baş dönmesi"],
+ ["49_gasp","Gasp","Şaşkınlık"],
+ ["50_flower","Flower","Çiçek ver"],
+ ["51_embrace","Embrace","Sarılma"],
+ ["52_sulk","Sulk","Küsme"],
+ ["53_read","Read","Kitap oku"],
+ ["54_music","Headphones","Kulaklık"],
+ ["55_photo","Camera","Fotoğraf"],
+ ["56_rain","Umbrella","Şemsiye"],
+ ["57_star","Catch star","Yıldız yakala"],
+ ["58_peek","Peek","Saklanma"],
+ ["59_dream","Dream","Rüya"],
+ ["60_win","Victory","Zafer dansı"],
+ ["61_type","Type","Yazı yaz"],
+ ["62_swing","Swing","Sallanma"]
 ])master.push({id,name,tr,frames:16,avgDelayMs:90})
 const catalog=master.slice(0,20),samples=[]
 for(const pink of [false,true])for(const a of master){
@@ -229,7 +299,7 @@ for(const pink of [false,true])for(const a of master){
  const id=(pink?'pink_':'')+a.id
  ticks=Math.round(a.avgDelayMs/10)
  const frames=Array.from({length:a.frames},(_,i)=>draw(n,i,a.frames,pink))
- if(n<=32&&process.argv.includes("--extras")){catalog.push(JSON.parse(fs.readFileSync("manifest.json")).find(d=>d.id===id));continue} const gif=rawGif(frames), bordered=rawGif(frames.map(sticker))
+ if(n<=40&&process.argv.includes("--extras")){catalog.push(JSON.parse(fs.readFileSync("manifest.json")).find(d=>d.id===id));continue} const gif=rawGif(frames), bordered=rawGif(frames.map(sticker))
  fs.writeFileSync('animasyonlar/'+id+'.gif',gif)
  fs.writeFileSync('animasyonlar_sticker/'+id+'.gif',bordered)
  fs.writeFileSync('spritesheet/'+id+'_sheet.png',png(frames))

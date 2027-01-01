@@ -9,6 +9,7 @@ namespace YarasaCursor
 {
     public partial class PetController
     {
+        private int _helper;
         internal int MainBat { get { return _settings.Follower; } }
         internal string NameOf(int i) { return _settings.Names[i]; }
         private static readonly string[] Defaults={"Gece","Pembe","Mavi","Nane","Tarçın","Leylak"};
@@ -25,7 +26,7 @@ namespace YarasaCursor
         internal static string Clip(int model,string id){return Girl(model)?ModelKeys.Pink[id]:id;}
         private void ReadTeam()
         {
-            var s=_settings;
+            var s=_settings;s.NormalizeLife();
             if(s.Fps==120)s.Fps=90;
             if(s.Fps!=24&&s.Fps!=30&&s.Fps!=60&&s.Fps!=90)s.Fps=30;
             if(s.Pair==null||s.Ex==null||s.Cool==null||s.Pair.Length!=6||s.Ex.Length!=6||s.Cool.Length!=6)s.ClearPairs();
@@ -116,13 +117,32 @@ namespace YarasaCursor
         }
         private readonly int[] _order=new int[6],_rank=new int[6];
         private readonly Point[] _places=new Point[6];
-        private double _span;
+        private double _span,_sceneStep;
+        private readonly Vector[] _arrivalVelocity=new Vector[6];
+        private static double EasePhase(double u){
+            u=Math.Max(0,Math.Min(1,u));return u*u*(3-2*u);
+        }
+        private Point Pursue(Friend f,int k,double t){
+            double reaction=EasePhase((t-.28-k*.17)/.85);
+            Vector aim=Route(_game,k,t)-f.Position;
+            double speed=_game==Game.Butterfly?335:310;
+            Vector desired=aim*Math.Min(4.5,speed/Math.Max(1,aim.Length));
+            f.Velocity+=(desired*reaction-f.Velocity)*(1-Math.Exp(-_sceneStep*4.8));
+            Point next=f.Position+f.Velocity*_sceneStep;
+            return Inside(next.X,next.Y);
+        }
         private Point Route(Game g,int k,double t)
         {
             double a=t*.73-k*.45;
             if(g==Game.Butterfly||g==Game.Trail){
                 double width=Math.Min(340,_range.Width*.40);
-                return _center+new Vector(width*Math.Sin(a),Math.Min(158,_range.Height*.38)*Math.Cos(a)+25*Math.Sin(a*3));
+                double drift=0;
+                if(g==Game.Butterfly){
+                    a=t*.64-.095*(k+1);
+                    if(k>=0)drift=(k%2==0?-1:1)*(28+8*k)+12*Math.Sin(t*2+k);
+                }
+                return Inside(_center.X+width*Math.Sin(a)+drift*Math.Sin(a),
+                    _center.Y+Math.Min(158,_range.Height*.32)*Math.Cos(a)+22*Math.Sin(a*3)+drift*Math.Cos(a));
             }
             if(g==Game.Orbit)return Circle(t+k*.4);
             if(g==Game.Rare)return StarOrbit(k,t);
@@ -149,6 +169,7 @@ namespace YarasaCursor
                         for(int j=0;j<6;j++){
                             if(Girl(j)||Mate(j)>=0||Hurt(i,j)||Hurt(6-i,j)||(i==b&&j==_order[0]))continue;
                             int score=_rng.Next(30)+(_settings.Memory?Math.Min(40,_settings.Bonds[i*6+j]):0);
+                            if(_settings.Crush[i]==j)score+=12;
                             if(score>best){best=score;chosen=j;}
                         }
                     }
@@ -184,16 +205,23 @@ namespace YarasaCursor
         private void FinishRomance(){
             if(!_settings.Romance)return;
             var s=_settings;
-            for(int i=0;i<6;i++)if(s.Cool[i]>0 && --s.Cool[i]==0)s.Ex[i]=-1;
+            for(int i=0;i<6;i++)if(s.Cool[i]>0 && --s.Cool[i]==0){
+                int ex=s.Ex[i];
+                if(ex>=0)StartPeace(i,ex);
+                if(ex>=0)Note(NameOf(i)+" + "+NameOf(ex)+L.T(" barıştı. Çiçeği getiren "," made peace. Flowers from ")+NameOf(_helper));
+                s.Ex[i]=-1;
+            }
             if(_game!=Game.Hearts)return;
             for(int k=0;k<4;k+=2){
                 int i=_order[k+1],j=_order[k],old=Mate(i);
                 if(old>=0 && old!=j){
+                    Note(NameOf(old)+L.T(" kırıldı. Yeni çift "," was hurt. New couple ")+NameOf(i)+" ♥ "+NameOf(j));
                     s.Pair[old]=-1;s.Ex[i]=old;s.Cool[i]=4;
                     _friends[old].SoloUntil=_groupAge+5;
                     _friends[old].Goal=Inside(_friends[i].Position.X<_center.X?_range.Right:_range.Left,_range.Top+_range.Height*.23);
                     _friends[old].NextGoal=_groupAge+5;
                 }
+                if(old<0)Note(NameOf(j)+" ♥ "+NameOf(i));
                 s.Pair[i]=j;s.Pair[j]=i;
             }
         }
@@ -244,12 +272,27 @@ namespace YarasaCursor
                 int mate=BestFriend(_order[0]);
                 for(int i=2;i<6;i++)if(_order[i]==mate){_order[i]=_order[1];_order[1]=mate;break;}
             }
-            SocialOrder(g);
+            if(g==Game.Season){
+                // Short hops for the particles, no rearrangement of the bats.
+                _betrayed=-1;
+                for(int k=1;k<6;k++){
+                    Point last=_friends[_order[k-1]].Position;
+                    for(int j=k+1;j<6;j++)
+                        if((_friends[_order[j]].Position-last).LengthSquared<(_friends[_order[k]].Position-last).LengthSquared){
+                            int tmp=_order[k];_order[k]=_order[j];_order[j]=tmp;
+                        }
+                }
+            }else SocialOrder(g);
+            _helper=_order[0];
+            for(int girl=1;girl<=5;girl+=4)if(_settings.Ex[girl]>=0){
+                foreach(int who in _order)if(who!=girl&&who!=_settings.Ex[girl]&&who!=Mate(girl)){_helper=who;break;}
+            }
             for(int i=0;i<6;i++)_rank[_order[i]]=i;
             _center=new Point(_range.Left+_range.Width*.5,_range.Top+_range.Height*.5);
             _travel=0;
             _span=Math.Min(_range.Width*.87,Math.Max(380,_settings.Size*6));
-            _duration=7;
+            _duration=15;
+            for(int i=0;i<6;i++)_arrivalVelocity[i]=_friends[i].Velocity;
             if(g==Game.Hang){
                 if(!CanHang())return false;
                 Point a=ToDip(_front.Left,_front.Top),b=ToDip(_front.Right,_front.Bottom);
@@ -261,23 +304,35 @@ namespace YarasaCursor
                 _checkBounds=_groupAge+.3;
             }else if(g==Game.Orbit){
                 if(!PlanOrbit())return false;
-                _duration=4.8;
+                _duration=12;
             }else if(g==Game.Rare){
-                _rareKind=_rng.Next(2);_duration=6;
+                _rareKind=_rng.Next(2);_duration=12;
                 _radius=Math.Min(Math.Min(_range.Width,_range.Height)*.37,Math.Max(110,_settings.Size*1.35));
             }else if(g==Game.Ball){
-                _duration=6*1.12;
+                _duration=18*1.12;
                 for(int i=0;i<6;i++){
                     double a=i*Math.PI/3;
                     _places[i]=_center+new Vector(_span*.47*Math.Cos(a),Math.Min(_span*.32,_range.Height*.32)*Math.Sin(a));
                 }
             }else if(g==Game.Butterfly||g==Game.Trail){
-                _duration=10;
-            }else if(g==Game.Wave){_duration=5.3;}
+                _duration=g==Game.Butterfly?24:20;
+                double x=0,y=0;
+                foreach(var f in _friends){x+=f.Position.X/6;y+=f.Position.Y/6;}
+                _center=Inside(_center.X*.8+x*.2,_center.Y*.8+y*.2);
+            }else if(g==Game.Wave){_duration=10.6;}
             else{
-                if(g==Game.Hearts)_duration=4.32;
-                if(g==Game.Nap)_duration=8+_rng.Next(4);
+                if(g==Game.Hearts)_duration=8.64;
+                if(g==Game.Nap){
+                    _duration=16+_rng.Next(5);
+                    if(_settings.Romance){
+                        int n=0;
+                        for(int j=1;j<6;j+=4)if(Mate(j)>=0){_order[n++]=j;_order[n++]=Mate(j);}
+                        for(int j=0;j<6;j++)if(Mate(j)<0)_order[n++]=j;
+                        for(int j=0;j<6;j++)_rank[_order[j]]=j;
+                    }
+                }
                 if(g==Game.Season){
+                    _duration=18;
                     int m=DateTime.Now.Month;
                     _season=_settings.Weather;
                     if(_season==0)_season=m==12||m<=2?1:m<=5?(_rng.Next(3)==0?5:2):m<=8?3:(_rng.Next(3)==0?5:4);
@@ -285,12 +340,12 @@ namespace YarasaCursor
                 for(int i=0;i<6;i++){
                     double x=(i-2.5)*_span/6;
                     if(g==Game.Hearts)x=(i/2-1)*_span/3+(i%2==0?-1:1)*Math.Min(_settings.Size*.46,_span/14);
-                _places[i]=_center+new Vector(x,0);
+                    _places[i]=g==Game.Season?_friends[_order[i]].Position:_center+new Vector(x,0);
                 if(g==Game.Hearts&&_order[i]==_betrayed)_places[i]=Inside(_range.Right-_settings.Size*.4,_center.Y+_range.Height*.26);
                 }
             }
-            if(g!=Game.Wave)for(int i=0;i<6;i++)
-                _travel=Math.Max(_travel,Travel(i,Route(g,_rank[i],0)));
+            if(g!=Game.Wave&&g!=Game.Season&&g!=Game.Trail&&g!=Game.Butterfly)
+                for(int i=0;i<6;i++)_travel=Math.Max(_travel,.14*_rank[i]+Travel(i,Route(g,_rank[i],0)));
             _duration+=_travel;
             return true;
         }
@@ -300,9 +355,19 @@ namespace YarasaCursor
             t=_sceneTime-_travel;
             flip=f.Flip;
             bool moving=t<0||_game==Game.Orbit||_game==Game.Butterfly||_game==Game.Trail;
+            if(_game==Game.Butterfly||_game==Game.Trail){
+                pos=Pursue(f,k,t);
+                if(Math.Abs(f.Velocity.X)>14)flip=Girl(i)?f.Velocity.X<0:f.Velocity.X>0;
+                id=Clip(i,f.Velocity.Length>165?"03_run":f.Velocity.Length>25?"02_walk":"01_idle");
+                t+=k*.15;return;
+            }
             pos=Route(_game,k,Math.Max(0,t));
             if(t<0){
-                pos=Glide(f.Origin,pos,_sceneTime/_travel,Math.Max(0,Math.Min(24,Math.Min(f.Origin.Y,pos.Y)-_range.Top)));
+                double delay=.14*k;
+                double u=Math.Max(0,(_sceneTime-delay)/(_travel-delay));
+                pos=Glide(f.Origin,pos,u,Math.Max(0,Math.Min(24,Math.Min(f.Origin.Y,pos.Y)-_range.Top)));
+                pos+=_arrivalVelocity[i]*(_sceneTime*Math.Exp(-4*_sceneTime)*(1-u));
+                if(_sceneTime<delay){id=Clip(i,"02_walk");t=_sceneTime;return;}
                 t=_sceneTime;
             }
             if(moving){
@@ -310,16 +375,23 @@ namespace YarasaCursor
                 id=_game==Game.Trail?"02_walk":"03_run";
             }else if(_game==Game.Hang){id=HangingSleep;flip=false;}
             else if(_game==Game.Nap){
+                int mate=Mate(i);
+                if(mate>=0){
+                    Point other=_places[_rank[mate]];
+                    double closeness=Math.Min(1,t/1.2)*Math.Min(1,(_duration-_sceneTime)/1.3);
+                    pos.X+=(other.X-pos.X)*.29*closeness;
+                    flip=k>_rank[mate];
+                }
                 if(t<1.32)id="14_stretch";
-                else if(_sceneTime<_duration-1.4){id="06_sleep";t-=1.32;}
+                else if(_sceneTime<_duration-1.4){id=mate>=0?"51_embrace":"59_dream";t-=1.32;}
                 else{id="07_wake_up";t=_sceneTime-_duration+1.4;}
             }else if(_game==Game.Hearts){
-                int beat=(int)(t/1.44);t%=1.44;
+                int beat=(int)(t/1.44)%3;t%=1.44;
                 flip=k%2!=0;
                 pos.X+=(flip?-1:1)*_settings.Size*.06*Math.Pow(Math.Sin(t*Math.PI/1.44),2);
                 if(_settings.Romance&&i==_betrayed){
+                    flip=false;id=beat==0?"45_cry":"52_sulk";
                     pos.Y+=18*Math.Min(1,(_sceneTime-_travel)/2);
-                    flip=false;id=beat==0?"28_curious":"04_sit";
                 }else if(_settings.Romance&&k<4){
                     double phase=(_sceneTime-_travel)*Math.PI/2.16;
                     pos.Y-=Math.Min(36,_settings.Size*.48)*Math.Pow(Math.Sin(phase),2);
@@ -327,20 +399,43 @@ namespace YarasaCursor
                     id=beat==0?"29_love":beat==1?"24_dance":"25_hearts";
                 }else id=k>=4?(_betrayed>=0?"21_greet":beat==1?"23_high_five":"24_dance"):beat==2?"25_hearts":beat==k%2?"22_heart":"21_greet";
             }else if(_game==Game.Ball){
-                int pass=(int)(t/1.12);t%=1.12;
+                int pass=(int)(t/1.12)%6;t%=1.12;
                 bool hit=k==pass||k==(pass+1)%6;
                 pos.Y-=Math.Sin(Math.PI*t/1.12)*(hit?9:3);
                 id=hit?"10_both_paws":"01_idle";flip=pos.X>_center.X;
             }else if(_game==Game.Season){
-                t=(t+(5-k)*.17)%1.7;
-                pos.Y-=Math.Sin(Math.PI*t/1.7)*(_season==5?6:22);
-                id=_season==5?"10_both_paws":_season==4?"16_roll":"20_hop";
+                // Follow the passing weather front without a gathering formation.
+                double local=t-3*k;
+                double active=EasePhase(local/.65)*EasePhase((3-local)/.65);
+                pos+=_arrivalVelocity[i]*(t*Math.Exp(-4*t));
+                t=Math.Max(0,local)%1.5;
+                pos.Y-=active*Math.Pow(Math.Sin(Math.PI*t/1.5),2)*(_season==5?6:22);
+                double bob=Math.Sin(_sceneTime*1.7+k);
+                pos=Inside(pos.X,pos.Y+bob*6*EasePhase(_sceneTime)*EasePhase((_duration-_sceneTime)));
+                id=active<.04?"01_idle":_season==5?"10_both_paws":_season==4?"16_roll":"20_hop";
             }else id=_rareKind==0?"32_party":"30_flip";
+            if(!moving&&_settings.Romance&&_game!=Game.Hang){
+                for(int girl=1;girl<=5;girl+=4){
+                    int ex=_settings.Ex[girl];
+                    if(ex<0)continue;
+                    if(_settings.Cool[girl]==1&&_game==Game.Hearts){
+                        if(i==_helper)id="50_flower";
+                        if(i==ex||i==girl)id="44_blush";
+                    }else if(i==ex&&_game==Game.Hearts)id="52_sulk";
+                }
+                if(_settings.Drama&&_game==Game.Hearts&&k>=4&&_betrayed<0&&Mate(_settings.Crush[i])>=0)
+                    id=_sceneTime-_travel>2.6?"52_sulk":"44_blush";
+            }
             id=Clip(i,id);
         }
         private void FinishMemory()
         {
             FinishRomance();
+            if(_settings.Drama&&_game==Game.Hearts&&_settings.Romance&&_betrayed<0){
+                int admirer=_order[4],target=_settings.Crush[admirer];
+                if(Mate(target)>=0)Note(NameOf(admirer)+L.T(" kıskandı. Gizli hayranlık → "," felt jealous. Secret crush → ")+NameOf(target));
+            }
+            if(_game==Game.Nap&&_settings.Romance)for(int k=1;k<6;k+=4)if(Mate(k)>=0)Note(NameOf(k)+" ♥ "+NameOf(Mate(k))+L.T(" birlikte uyudu."," fell asleep together."));
             if(_settings.Memory)
             for(int k=0;k<6;k++){
                 int i=_order[k],j=_order[(k+1)%6];
@@ -403,7 +498,7 @@ namespace YarasaCursor
             }
             Point point=_center;
             Array.Clear(_pixels,0,_pixels.Length);
-            if(_game==Game.Hearts)DrawHeart(t,ref point);
+            if(_game==Game.Hearts)DrawHeart(t%4.32,ref point);
             else if(_game==Game.Ball){
                 double p=t/1.12,u=p%1;
                 int pass=(int)p%6;
@@ -434,7 +529,9 @@ namespace YarasaCursor
                 }
                 Spark(16,16,0xff90ce,4);
             }else{
-                point.X+=_span*.43*Math.Sin(t*1.32);                point.Y-=Math.Max(24,_settings.Size*.43);
+                int slot=Math.Min(5,(int)(t/3));
+                point=Glide(_places[slot],_places[Math.Min(5,slot+1)],(t%3-1.5)/1.5,14);
+                point.Y-=Math.Max(24,_settings.Size*.43);
                 for(int i=0;i<7;i++){
                     double p=(t*(_season==5?1.6:.588235)+i*.163)%1;
                     int y=(int)(p*31),x=3+(i*11)%26+(int)(Math.Sin(t*3+i)*2);
@@ -507,7 +604,7 @@ namespace YarasaCursor
             var clear=MakePillButton(L.T("Arkadaşlık hafızasını sıfırla", "Reset friendships"),delegate{
                 if(MessageBox.Show(this,L.T("Arkadaşlık puanları, oyun sayıları ve ilişkiler silinsin mi?","Clear friendship scores, game counts and relationships?"),
                     L.T("Arkadaşlık hafızası", "Friendship memory"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-                Array.Clear(_ctrl.Settings.Bonds,0,36);Array.Clear(_ctrl.Settings.Rounds,0,6);_ctrl.Settings.ClearPairs();
+                Array.Clear(_ctrl.Settings.Bonds,0,36);Array.Clear(_ctrl.Settings.Rounds,0,6);_ctrl.Settings.ClearPairs();_ctrl.Settings.Journal.Clear();
                 _ctrl.SaveSettings();ShowBonds();
             },new Thickness(12,9,12,9));
             _staticButtons.Add(clear);panel.Children.Add(clear);
@@ -522,7 +619,7 @@ namespace YarasaCursor
         }
         internal void ShowBonds()
         {
-            var s=_ctrl.Settings;
+            LifeRefresh();var s=_ctrl.Settings;
             _drama.IsEnabled=s.Romance;
             string info="";
             foreach(int girl in new[]{1,5}){
