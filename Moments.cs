@@ -49,6 +49,7 @@ public partial class PetController {
     internal void React(int pose,string clip,int duration){
         _ambientPulse=_ambientClip=false;StopSpecial();_moment=pose;_response=clip;_pulseEnd=_sw.ElapsedMilliseconds+duration;
         _idleSeconds=0;
+        if(pose>=64&&pose<=67)Voice(clip,pose);
         SetPetAnim(clip,true);
     }
     internal void Interact(int action){

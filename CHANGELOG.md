@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.2
+
+Paytak, Piksel ve Pofuduk ses paketleri eklendi. Üstteki hoparlöre tıklayarak sesi açıp kapatabilir, üzerine gelerek ses seviyesini ve paketi seçebilirsin. Adımlar, okşama, besleme, selam, sarılma ve uyku gibi hareketlerin kendine özgü sesleri var. İlk açılışta Paytak %25 sesle etkin.
+
+Three sound packs are available: Waddle, Pixel and Fluffy. Click the speaker to mute or hover to adjust the volume and choose a pack. Footsteps, petting, feeding, greetings, hugs and sleep have their own sounds. Waddle starts at 25% volume.
+
 ## 2.1.1
 
 Ana ekran yarasanın evidir. İmleç yan ekrana geçtiğinde yarasa takip hızında yaklaşır. Gezinme, pencere ve simge keşfi ile grup etkinlikleri bulunduğu ekrana uyum sağlar. Takip kapalıysa etkinlikler yarasanın ekranında kalır.

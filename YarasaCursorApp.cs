@@ -893,7 +893,7 @@ namespace YarasaCursor
         private void SetGamePaused(bool pause)
         {
             if (pause == _gamePaused) return;
-            _gamePaused = pause;if(pause)EndVisit();
+            _gamePaused = pause;if(pause){Audio.Stop();EndVisit();}
             if (pause)
             {
                 CloseGroup();
@@ -994,6 +994,7 @@ namespace YarasaCursor
         private void SetPetAnim(string id, bool forceReset = false, string nextAfterOneShot = null)
         {
             if (!forceReset && _currentAnim == id) return;
+            Voice(id,0);
             _currentAnim = id;
             _frameIndex = 0;
             _frameElapsedMs = 0;
@@ -1721,6 +1722,7 @@ namespace YarasaCursor
                 _peekLine=-1;
                 if(_isDragging)SampleDrag();
                 else if(!WindowRide(now,dtSec)&&!Respond(now,dtSec)&&!Special(now))UpdatePetPhysics(dtSec,dtMs);
+                Footsteps(now);
                 AnimData aData = GetAnim(Clip(MainBat,_currentAnim));
                 if (aData != null && aData.Frames.Count > 0)
                 {
@@ -2686,6 +2688,7 @@ namespace YarasaCursor
         public void TogglePetVisible()
         {
             _settings.PetVisible = !_settings.PetVisible;
+            if(!_settings.PetVisible)Audio.Stop();
             SaveSettings();
             ApplySettingsToPet();
             if (_ctrlWin != null) _ctrlWin.RefreshUI();
@@ -2823,7 +2826,7 @@ namespace YarasaCursor
         public void ExitApp()
         {
             if (_isExiting) return;
-            _isExiting = true;EndVisit();
+            _isExiting = true;Audio.Stop();EndVisit();
             ClearNight();
             SaveSettings();
             UninstallMouseHook();
@@ -3602,6 +3605,7 @@ namespace YarasaCursor
             _staticButtons.Add(btnQuit);
             var reset=MakePillButton(L.T("Varsayılan Ayarlar", "Restore defaults"),delegate{ RestorePreferences(); },new Thickness(9,8,9,8));
             reset.ToolTip=L.T("İlk kurulum ayarlarına dön. İsimler ve anılar korunur.", "Restore initial settings. Names and memories are kept.");
+            topBtns.Children.Add(SoundButton());
             _staticButtons.Add(reset);topBtns.Children.Add(reset);
             topBtns.Children.Add(_btnTheme);
             topBtns.Children.Add(_btnTogglePet);
@@ -3617,8 +3621,8 @@ namespace YarasaCursor
             h1.VerticalAlignment=VerticalAlignment.Center;
             _statusPill.Margin=new Thickness(16,0,0,0);
             bar.SizeChanged+=delegate{
-                _statusPill.Visibility=bar.ActualWidth<860?Visibility.Collapsed:Visibility.Visible;
-                h1.FontSize=bar.ActualWidth<860?18:22;
+                _statusPill.Visibility=bar.ActualWidth<920?Visibility.Collapsed:Visibility.Visible;
+                h1.FontSize=bar.ActualWidth<920?18:22;
             };
             _headerCard = Card(bar, new Thickness(18, 12, 18, 10));
             _headerCard.Margin = new Thickness(0, 0, 0, 14);
@@ -4302,6 +4306,7 @@ namespace YarasaCursor
             _updatingUI = true;
             AppSettings s = _ctrl.Settings;
             ApplyTheme(s.DarkTheme);
+            SyncAudio();
             AboutTheme();_nightToggle.IsChecked=s.NightCorners;
             _darkSlider.Value=s.Darkness;_darkLabel.Text="%"+s.Darkness;_darkSlider.IsEnabled=s.NightCorners;
             _rename.Background=_bgPill;_rename.Foreground=_fgText;_rename.CaretBrush=_fgText;

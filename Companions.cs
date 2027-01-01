@@ -27,6 +27,7 @@ namespace YarasaCursor
         private void ReadTeam()
         {
             var s=_settings;s.NormalizeLife();
+            s.SoundVolume=Math.Max(0,Math.Min(100,s.SoundVolume));s.SoundPack=Math.Max(0,Math.Min(2,s.SoundPack));
             if(s.Fps==120)s.Fps=90;
             if(s.Fps!=24&&s.Fps!=30&&s.Fps!=60&&s.Fps!=90)s.Fps=30;
             if(s.Pair==null||s.Ex==null||s.Cool==null||s.Pair.Length!=6||s.Ex.Length!=6||s.Cool.Length!=6)s.ClearPairs();
