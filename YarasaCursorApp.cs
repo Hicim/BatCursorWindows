@@ -3926,6 +3926,7 @@ namespace YarasaCursor
             DockPanel.SetDock(_rateTrack,Dock.Right);rateRow.Children.Add(_rateTrack);
             var rateTitle=new TextBlock{Text=L.T("Kare hızı (FPS)","Frame rate (FPS)"),VerticalAlignment=VerticalAlignment.Center,TextWrapping=TextWrapping.Wrap};
             _primaryTexts.Add(rateTitle);rateRow.Children.Add(rateTitle);rightStack.Children.Add(rateRow);
+            SoundPacks(rightStack);
             _meterCheck=AddCheck(rightStack,L.T("Canlı FPS sayacını göster","Show live FPS counter"),delegate(bool v){
                 _ctrl.Settings.ShowFps=v;_ctrl.ResetMeter();SetRates("—","—");_ctrl.SaveSettings();
             });

@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.3
+
+Yürüme ve koşma adımları daha hafif ve yumuşak. Hoparlörün üzerine gelince ses çubuğu ve yüzde görünür. Ses paketlerini Sistem bölümünden seçebilirsin.
+
+Softer, quieter footsteps. Hover over the speaker for a compact volume slider and readable percentage. Sound packs are now under System.
+
 ## 2.1.2
 
 Paytak, Piksel ve Pofuduk ses paketleri eklendi. Üstteki hoparlöre tıklayarak sesi açıp kapatabilir, üzerine gelerek ses seviyesini ve paketi seçebilirsin. Adımlar, okşama, besleme, selam, sarılma ve uyku gibi hareketlerin kendine özgü sesleri var. İlk açılışta Paytak %25 sesle etkin.

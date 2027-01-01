@@ -43,7 +43,7 @@ internal sealed class BatAudio {
         switch(cue){
             case Cue.Left:case Cue.Right:
                 double f=cue==Cue.Left?365:430;
-                tone(0,84,f,104,.35,0);tone(8,43,f*2,f,.095,0);break;
+                tone(0,90,f*.78,132,.125,0);break;
             case Cue.Purr:
                 for(int i=0;i<5;i++)tone(i*86,220,330+i*24,265+i*20,.48,24);
                 tone(38,435,610,845,.21,7);break;
@@ -156,14 +156,30 @@ public partial class ControlWindow {
         speaker.Content=on?(s.SoundVolume<34?"\uE993":s.SoundVolume<67?"\uE994":"\uE995"):"\uE74F";
         System.Windows.Automation.AutomationProperties.SetName(speaker,on?L.T("Sesi kapat","Mute"):L.T("Sesi aç","Unmute"));
         soundCard.Background=_bgCard;soundCard.BorderBrush=_borderSoft;
-        level.Text=on?s.SoundVolume+"%":L.T("Kapalı","Muted");
-        volume.Value=s.SoundVolume;
+        level.Foreground=_fgText;level.Text=(on?s.SoundVolume:0)+"%";
+        volume.Value=on?s.SoundVolume:0;
         for(int i=0;i<packs.Length;i++)SetPillActive(packs[i],s.SoundPack==i);
+    }
+    void SoundPacks(Panel panel){
+        var s=_ctrl;
+        var title=new TextBlock{Text=L.T("Ses paketi","Sound pack"),Margin=new Thickness(0,12,0,6),FontWeight=FontWeights.SemiBold};
+        _primaryTexts.Add(title);panel.Children.Add(title);
+        var row=new UniformGrid{Columns=3};panel.Children.Add(row);
+        var labels=new[]{L.T("Paytak","Waddle"),L.T("Piksel","Pixel"),L.T("Pofuduk","Fluffy")};
+        for(int i=0;i<3;i++){
+            int n=i;
+            var b=MakePillButton(labels[n],delegate{
+                s.Settings.SoundPack=n;s.Audio.Stop();SyncAudio();s.SaveSettings();
+                if(!s.SoundPaused)s.Audio.Play(Cue.Purr,s.Settings,s.NowForSound);
+            },new Thickness(3,6,3,6));
+            b.Margin=new Thickness(2,0,2,0);packs[i]=b;row.Children.Add(b);
+        }
+
     }
     Button SoundButton(){
         var s=_ctrl;
-        var panel=new StackPanel();
-        soundCard=new Border{Width=258,Padding=new Thickness(14,9,14,13),CornerRadius=new CornerRadius(14),BorderThickness=new Thickness(1),Child=panel};
+        var panel=new DockPanel();
+        soundCard=new Border{Width=234,Padding=new Thickness(12,8,10,8),CornerRadius=new CornerRadius(14),BorderThickness=new Thickness(1),Child=panel};
         var popup=new Popup{Child=soundCard,Placement=PlacementMode.Bottom,AllowsTransparency=true,VerticalOffset=4,StaysOpen=true};
         var leave=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(290)};
         var apply=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(230)};
@@ -182,22 +198,18 @@ public partial class ControlWindow {
         speaker.FontWeight=FontWeights.Normal;speaker.Width=36;
         _staticButtons.Add(speaker);
         popup.PlacementTarget=speaker;
-        volume=AddSlider(panel,L.T("Ses seviyesi","Volume"),0,100,1,out level,delegate(double v){
-            if(s.Settings.SoundVolume==(int)v)return;
+        level=new TextBlock{FontFamily=new FontFamily("Segoe UI"),FontSize=13,Width=44,TextAlignment=TextAlignment.Right,VerticalAlignment=VerticalAlignment.Center,FontWeight=FontWeights.SemiBold};
+        DockPanel.SetDock(level,Dock.Right);panel.Children.Add(level);
+        volume=new Slider{Template=_sliderTemplate,Maximum=100,TickFrequency=1,IsSnapToTickEnabled=true,IsMoveToPointEnabled=true,Cursor=Cursors.Hand};
+        System.Windows.Automation.AutomationProperties.SetName(volume,L.T("Ses seviyesi","Volume"));
+        panel.Children.Add(volume);
+        volume.ValueChanged+=delegate{
+            double v=volume.Value;
+            if(_updatingUI||v==(s.Settings.Sounds?s.Settings.SoundVolume:0))return;
             s.Settings.SoundVolume=(int)v;s.Settings.Sounds=v>0;
             if(v==0)s.Audio.Stop();
             SyncAudio();apply.Stop();apply.Start();
-        });
-        var row=new UniformGrid{Columns=3};panel.Children.Add(row);
-        var labels=new[]{L.T("Paytak","Waddle"),L.T("Piksel","Pixel"),L.T("Pofuduk","Fluffy")};
-        for(int i=0;i<3;i++){
-            int n=i;
-            var b=MakePillButton(labels[n],delegate{
-                s.Settings.SoundPack=n;s.Audio.Stop();SyncAudio();s.SaveSettings();
-                if(!s.SoundPaused)s.Audio.Play(Cue.Purr,s.Settings,s.NowForSound);
-            },new Thickness(3,6,3,6));
-            b.Margin=new Thickness(2,0,2,0);packs[i]=b;row.Children.Add(b);
-        }
+        };
         leave.Tick+=delegate{
             if(volume.IsMouseCaptureWithin)return;
             leave.Stop();
