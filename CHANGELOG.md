@@ -1,5 +1,12 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.9
+
+- Önizleme artık pencere oranına göre yeniden çiziliyor. Ay, yıldızlar ve yarasa geniş ya da yüksek pencerelerde orantılı kalıyor.
+- Görünüm bölümünde Ay Işığı, Kutup Işıkları ve Gün Batımı manzaraları arasında seçim yapabilirsin. Seçimin kaydedilir.
+
+Responsive pixel landscapes and two new backgrounds. Pick Moonlight, Aurora or Sunset under Appearance.
+
 ## 1.7.8
 
 İlk öğreticide her adım için yalnızca bir kez 3 saniye beklenir. Geri dönünce veya panel yeniden açılınca kalan süre korunur. Öğreticiyi bitirdikten sonra tekrar izlerken bekleme yoktur.

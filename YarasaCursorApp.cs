@@ -1,4 +1,4 @@
-﻿﻿﻿using System;
+﻿﻿﻿﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -63,6 +63,7 @@ namespace YarasaCursor
         public int ParkSeconds=600, Darkness=100;
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
+        public int Landscape;
         public bool TourComplete;
         public int TourIndex;
         public int[] TourMilliseconds=new int[7];
@@ -2813,7 +2814,8 @@ namespace YarasaCursor
         private int _page;
         private ScrollViewer _settingsView;
         private CheckBox _wave,_personalities;
-        private Brush _sky;
+        private readonly Button[] _scenes=new Button[3];
+        private int _skyW,_skyH,_skyId=-1;
         private void SelectPage(int page)
         {
             _page=page;
@@ -2830,46 +2832,93 @@ namespace YarasaCursor
             _primaryTexts.Add(h);_mutedTexts.Add(note);
             panel.Children.Add(h);panel.Children.Add(note);
         }
-        // A small, static pixel landscape shared by every preview frame.
-        private Brush NightSky()
-        {
-            if(_sky!=null)return _sky;
-            const int w=256,h=112;
+        private static int MixSky(int a,int b,double t){
+            int k=(int)(Math.Max(0,Math.Min(1,t))*128),c=0;
+            for(int j=0;j<24;j+=8)c|=((((a>>j)&255)*(128-k)+((b>>j)&255)*k)/128)<<j;
+            return c;
+        }
+        private void FitLandscape(){
+            int id=Math.Max(0,Math.Min(2,_ctrl.Settings.Landscape));
+            for(int i=0;i<3;i++)if(_scenes[i]!=null)SetPillActive(_scenes[i],i==id);
+            double width=_stageBorder.ActualWidth,height=_stageBorder.ActualHeight;
+            if(width<2||height<2)return;
+            double unit=Math.Max(2,Math.Max(width/620,height/360));
+            int w=Math.Max(1,(int)Math.Round(width/unit)),h=Math.Max(1,(int)Math.Round(height/unit));
+            if(w==_skyW&&h==_skyH&&id==_skyId)return;
+            _skyW=w;_skyH=h;_skyId=id;
+            double size=Math.Min(228,Math.Min(width*.49,height*.86));
+            _previewImg.MaxWidth=_previewImg.MaxHeight=size;
+            _floorShadow.Width=size*.49;
+            _floorShadow.Height=size*.068;
+            _floorShadow.Margin=new Thickness(0,0,0,Math.Max(6,height*.5-size*.39));
             var rgba=new int[w*h];
-            int[] ramp={0x272253,0x413879,0x6457A0,0x9777B4,0xD18AB4,0xFFA592};
+            int[] ramp=id==0?new[]{0x272253,0x483D81,0x7968AC,0xBD83AC,0xFFA592}:
+                id==1?new[]{0x101939,0x183563,0x22678B,0x65C6B4,0xBEE5DA}:
+                new[]{0x41255E,0x984E88,0xEF818A,0xFFC18A,0xFFE8AD};
             Action<int,int,int> dot=delegate(int x,int y,int c){
                 if(x>=0&&x<w&&y>=0&&y<h)rgba[y*w+x]=unchecked((int)0xff000000)|c;
             };
             for(int y=0;y<h;y++){
-                double u=y*.049;
-                int n=Math.Min(4,(int)u),k=Math.Min(32,(int)((u-n)*32));
-                int c=0;
-                for(int j=0;j<24;j+=8)c|=((((ramp[n]>>j)&255)*(32-k)+((ramp[n+1]>>j)&255)*k)/32)<<j;
+                double u=Math.Min(4,4.9*y/h);
+                int n=Math.Min(3,(int)u);
+                int c=MixSky(ramp[n],ramp[n+1],u-n);
                 for(int x=0;x<w;x++)dot(x,y,c);
             }
-            var rand=new Random(18);
-            for(int j=0;j<72;j++){
-                int x=rand.Next(w),y=rand.Next(68);
-                dot(x,y,0xFFEBCC);
-                if(j%9==0)for(int r=-1;r<=1;r++){dot(x+r,y,0xFFDBBE);dot(x,y+r,0xFFDBBE);}
+            if(id==1)for(int x=0;x<w;x++){
+                double phase=x*9.0/w,edge=h*(.31+.10*Math.Sin(phase)+.048*Math.Sin(phase*2.5));
+                double strength=.54+.15*Math.Sin(x*.52)+.12*Math.Cos(x*1.43);
+                for(int y=0;y<edge;y++){
+                    double t=y/edge;
+                    dot(x,y,MixSky(rgba[y*w+x],0x63FFD0,t*t*strength*Math.Min(1,(1-t)*7)));
+                }
             }
-            for(int y=-12;y<=12;y++)for(int x=-12;x<=12;x++)
-                if(x*x+y*y<=144&&(x-5)*(x-5)+(y+4)*(y+4)>121)dot(41+x,27+y,0xFFEDBC);
+            var rand=new Random(18+id);
+            for(int j=0;j<Math.Min(350,w*h/(id==2?1400:420));j++){
+                int x=rand.Next(w),y=rand.Next(Math.Max(1,h*6/10));
+                dot(x,y,0xFFEBCC);
+                if(j%13==0)for(int r=-1;r<=1;r++){dot(x+r,y,0xFFDBBE);dot(x,y+r,0xFFDBBE);}
+            }
+            int radius=Math.Max(2,(int)(Math.Min(w,h)*(id==2?.135:.106)));
+            int cx=(int)(w*(id==0?.17:.81)),cy=(int)(h*(id==2?.42:.25));
+            for(int y=-radius;y<=radius;y++)for(int x=-radius;x<=radius;x++){
+                double dx=x-.42*radius,dy=y+.33*radius;
+                if(x*x+y*y<=radius*radius&&(id!=0||dx*dx+dy*dy>.84*radius*radius))
+                    dot(cx+x,cy+y,id==1?0xDCF8FF:0xFFEDBC);
+            }
+            int[] hills=id==0?new[]{0x665186,0x433968,0x28254C}:
+                id==1?new[]{0x427094,0x203F65,0x10243E}:new[]{0xAF567B,0x733961,0x372449};
+            int horizon=(int)(h*.72);
             for(int layer=0;layer<3;layer++){
-                int color=layer==0?0x665186:layer==1?0x433968:0x28254C;
+                int color=hills[layer];
                 for(int x=0;x<w;x++){
-                    int top=(int)(68+layer*13+13*Math.Sin(x*.032-2)+5*Math.Cos(x*.10+layer*3)+2*Math.Sin(x*.34));
+                    double f=(double)x/w;
+                    double wave=.085*Math.Sin(f*8-2+layer*.4)+.033*Math.Cos(x*.1+layer*3)+.016*Math.Sin(x*.34);
+                    if(id==1)wave+=.13*(Math.Abs(2*(x%61)/61.0-1)-.6);
+                    int top=(int)(h*((id==2?.54:.60)+layer*(id==2?.074:.115)+wave));
                     for(int y=top;y<h;y++)dot(x,y,color);
+                    if(id==1&&layer==0&&top<h*.56)for(int y=top;y<top+(h*.56-top)*.43+rand.Next(2);y++)dot(x,y,0xB6D9E2);
                     if(layer>0&&x%5==0){
-                        int size=rand.Next(4,15);
-                        for(int y=0;y<size+3;y++)for(int a=-y/4;a<=y/4;a++)dot(x+a,top-size+y,color);
+                        int sizeTree=rand.Next(4,Math.Max(6,Math.Min(25,h/8)));
+                        for(int y=0;y<sizeTree+3;y++)for(int a=-y/4;a<=y/4;a++)dot(x+a,top-sizeTree+y,color);
                     }
+                }
+            }
+            if(id==2)for(int y=horizon;y<h;y++){
+                double t=(double)(y-horizon)/Math.Max(1,h-horizon);
+                int water=MixSky(0xFF987E,0x603963,t);
+                int glow=rand.Next(2,radius+4);
+                int offset=rand.Next(31);
+                for(int x=0;x<w;x++){
+                    int c=Math.Abs(x-cx)<glow&&y%3!=0?0xFFE3A0:water;
+                    if((x+offset)%31<3)c=MixSky(c,0xFFE9B6,.35);
+                    if(Math.Min(x,w-x)<w*(.04+.23*t*t+.025*Math.Sin(y*.8)))c=0x342044;
+                    dot(x,y,c);
                 }
             }
             var bmp=BitmapSource.Create(w,h,96,96,PixelFormats.Pbgra32,null,rgba,w*4);
             bmp.Freeze();
-            _sky=new ImageBrush(bmp){Stretch=Stretch.Fill};_sky.Freeze();
-            return _sky;
+            var brush=new ImageBrush(bmp){Stretch=Stretch.UniformToFill};brush.Freeze();
+            _stageBorder.Background=brush;
         }
         private static ControlTemplate SwitchTemplate()
         {
@@ -3085,7 +3134,7 @@ namespace YarasaCursor
 
             _stageBorder = new Border();
             _stageBorder.CornerRadius = new CornerRadius(14);
-            _stageBorder.Background=NightSky();
+            _stageBorder.SizeChanged+=delegate{FitLandscape();};
             _stageBorder.Margin = new Thickness(0, 0, 0, 10);
 
             Grid stageGrid = new Grid();
@@ -3285,6 +3334,19 @@ namespace YarasaCursor
             styleRow.Children.Add(_btnSticker);
             styleRow.Children.Add(_btnTrans);
             rightStack.Children.Add(styleRow);
+            var scenery=new StackPanel{Margin=new Thickness(0,0,0,9)};
+            var caption=new TextBlock{Text=L.T("Önizleme manzarası","Preview landscape"),FontSize=12,FontWeight=FontWeights.SemiBold,Margin=new Thickness(0,0,0,6)};
+            _mutedTexts.Add(caption);scenery.Children.Add(caption);
+            var choices=new UniformGrid{Columns=3};
+            string[] titles={L.T("Ay Işığı","Moonlight"),L.T("Kutup Işıkları","Aurora"),L.T("Gün Batımı","Sunset")};
+            for(int i=0;i<3;i++){
+                int index=i;
+                _scenes[i]=MakePillButton(titles[i],delegate{
+                    _ctrl.Settings.Landscape=index; FitLandscape(); _ctrl.SaveSettings();
+                },new Thickness(3,7,3,7));
+                choices.Children.Add(_scenes[i]);
+            }
+            scenery.Children.Add(choices);rightStack.Children.Add(scenery);
 
             // Sliders
             _slSize = AddSlider(rightStack, L.T("Boyut", "Size"), 48, 240, 2, out _lblSize, delegate(double v)
@@ -3772,6 +3834,7 @@ namespace YarasaCursor
             _chkShadow.IsChecked = s.ShowShadow;
             _chkStartup.IsChecked = s.RunAtStartup;
 
+            FitLandscape();
             ShowStill();
             HighlightActiveAnim();
             _ctrl.UpdateStatusLabel();
