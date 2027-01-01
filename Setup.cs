@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Globalization;
 
-[assembly:AssemblyVersion("1.7.6.0")]
+[assembly:AssemblyVersion("1.7.7.0")]
 [assembly:AssemblyCompany("Hicim")]
 [assembly:AssemblyProduct("Bat Cursor Windows")]
 class Setup {
@@ -31,7 +31,7 @@ class Setup {
         try{
             if(MessageBox.Show(T("Bat Cursor Windows kurulsun mu?\n\nMasaüstüne kısayol eklenecek ve uygulama açılacak. İlk kurulumda Windows ile başlatma açıktır. Bu ayarı Sistem bölümünden değiştirebilirsin.",
               "Install Bat Cursor Windows?\n\nSetup will add a desktop shortcut and launch the app. Windows startup is enabled on first install. You can change it under System."),
-              Name+" 1.7.6",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
+              Name+" 1.7.7",MessageBoxButtons.OKCancel,MessageBoxIcon.Information)!=DialogResult.OK)return 0;
             System.Threading.Mutex running;
             while(System.Threading.Mutex.TryOpenExisting("YarasaCursor_SingleInstance_Mutex",out running)){
                 running.Dispose();

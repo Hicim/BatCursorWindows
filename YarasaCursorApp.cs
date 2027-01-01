@@ -2596,7 +2596,24 @@ namespace YarasaCursor
         private Button _browse;
         private Border _tour;
         private TextBlock _stepTitle, _stepBody;
-        private Button _back, _next, _skip;
+        private Button _back, _next;
+        private readonly DispatcherTimer _tourTimer=new DispatcherTimer();
+        private readonly Stopwatch _tourClock=new Stopwatch();
+        private void UpdateCountdown(){
+            _tourTimer.Stop();
+            if(!_tour.IsVisible||WindowState==WindowState.Minimized){
+                _tourClock.Stop();
+                return;
+            }
+            _tourClock.Start();
+            long ms=5000-_tourClock.ElapsedMilliseconds;
+            string label=_step+1==_tourPages.Length?L.T("Bitir","Finish"):L.T("İleri  →","Next  →");
+            _next.IsEnabled=ms<=0;
+            _next.Content=ms<=0?label:label+"  ("+((ms+999)/1000)+L.T(" sn)"," s)");
+            if(ms<=0){_tourClock.Stop();return;}
+            _tourTimer.Interval=TimeSpan.FromMilliseconds((ms-1)%1000+1);
+            _tourTimer.Start();
+        }
         private int _step;
         private readonly int[] _tourPages={0,0,1,2,3,4,5};
         private void BuildTour(DockPanel dock){
@@ -2610,11 +2627,14 @@ namespace YarasaCursor
             _accentTexts.Add(_stepTitle);_primaryTexts.Add(_stepBody);
             var buttons=new DockPanel{LastChildFill=false};
             var pad=new Thickness(12,6,12,6);
-            _skip=MakePillButton(L.T("Atla","Skip"),delegate{EndTour();},pad);
+            _tourTimer.Tick+=delegate{UpdateCountdown();};
+            _tour.IsVisibleChanged+=delegate{UpdateCountdown();};
+            StateChanged+=delegate{UpdateCountdown();};
+            Closed+=delegate{_tourTimer.Stop();_tourClock.Stop();};
             _back=MakePillButton(L.T("Geri","Back"),delegate{TourStep(_step-1);},pad);
-            _next=MakePillButton("",delegate{if(_step+1==_tourPages.Length)EndTour();else TourStep(_step+1);},pad);
-            _staticButtons.Add(_skip);_staticButtons.Add(_back);
-            buttons.Children.Add(_skip);DockPanel.SetDock(_next,Dock.Right);buttons.Children.Add(_next);
+            _next=MakePillButton("",delegate{if(!_next.IsEnabled||_tourClock.ElapsedMilliseconds<5000)return;if(_step+1==_tourPages.Length)EndTour();else TourStep(_step+1);},pad);
+            _staticButtons.Add(_back);
+            DockPanel.SetDock(_next,Dock.Right);buttons.Children.Add(_next);
             DockPanel.SetDock(_back,Dock.Right);buttons.Children.Add(_back);box.Children.Add(buttons);
             var replay=MakePillButton(L.T("Öğreticiyi başlat","Start tutorial"),delegate{TourStep(0);},pad);
             var language=MakePillButton(L.English?"Türkçe":"English",delegate{_ctrl.ChangeLanguage();},pad);
@@ -2629,7 +2649,7 @@ namespace YarasaCursor
             _tour.Visibility=Visibility.Visible;
             SelectPage(_tourPages[step]);
             _back.IsEnabled=step>0;_back.Opacity=step>0?1:.4;
-            _next.Content=step==6?L.T("Bitir","Finish"):L.T("İleri  →","Next  →");
+            _tourClock.Reset();_next.IsEnabled=false;
             string title,body;
             switch(step){
                 case 0:
@@ -2670,7 +2690,7 @@ namespace YarasaCursor
             }
             _stepTitle.Text=(step+1)+" / 7    "+title;
             _stepBody.Text=body;
-            _skip.Visibility=step==6?Visibility.Collapsed:Visibility.Visible;
+            UpdateCountdown();
         }
         private void EndTour(){
             _tour.Visibility=Visibility.Collapsed;

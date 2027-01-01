@@ -1,5 +1,11 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.7
+
+Öğreticide Atla kaldırıldı. Her adımda İleri ve son adımda Bitir düğmesi beş saniye sonra açılır. Panel küçültülürse sayaç duraklar.
+
+The tutorial now has a five-second countdown for each step, including Finish. The countdown pauses when minimized.
+
 ## 1.7.6
 
 - Sürüklerken pencereyi her fare olayında taşımak yerine kare başına tek konum güncellemesi yapılır. Bekleme ve uykuda işlem sıklığı azalır.
