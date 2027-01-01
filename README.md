@@ -21,7 +21,7 @@ Gece imlecini takip eder. Fareyi dinlendirdiğinde Pembe, Mavi, Nane, Tarçın v
 
 1. Yukarıdaki **Windows için indir** düğmesine bas ve indirilen **Setup.exe** dosyasını aç.
 2. Kurulumu onayla. Uygulama açılır ve masaüstüne **Bat Cursor Windows** kısayolu eklenir.
-3. Yarasaya sağ tıkla ve **Kontrol Panelini Aç** seçeneğini kullan. **Grup → Dene** ile beklemeden oyunları izle. **Bilgi → English** ile dili değiştir.
+3. Yarasaya sağ tıkla ve **Kontrol Panelini Aç** seçeneğini kullan. **Grup → Dene** ile beklemeden oyunları izle. **Sistem → English** ile dili değiştir. **Sistem → Öğreticiyi başlat** ile yedi adımlı turu tekrar açabilirsin.
 
 İlk açılışta Windows ile başlatma açık, oyunlarda otomatik duraklatma kapalıdır. İkisini de **Sistem** bölümünden değiştirebilirsin. Grup 10 dakika hareketsizlikten sonra toplanır.
 
@@ -46,7 +46,7 @@ Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm v
 
 Six pixel bats share your Windows desktop. Choose your follower, rename friends, adjust speed and try group activities. The bats can pause automatically during games.
 
-Click the download button above, run **Setup.exe** and confirm. Setup adds a desktop shortcut and opens the app. Windows startup is enabled and game pause is disabled by default. Change both in System. Requires Windows 10/11 and .NET Framework 4.8. Builds are unsigned. Select **Bilgi → English** and confirm the restart. You can disable the GitHub update check under **About**. Reports are submitted in your browser.
+Click the download button above, run **Setup.exe** and confirm. Setup adds a desktop shortcut and opens the app. Windows startup is enabled and game pause is disabled by default. Change both in System. Requires Windows 10/11 and .NET Framework 4.8. Builds are unsigned. Select **Sistem → English** and confirm the restart. You can disable the GitHub update check under **About**. Reports are submitted in your browser.
 
 ![English interface](docs/english.png)
 

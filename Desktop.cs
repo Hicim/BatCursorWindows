@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Bat Cursor Windows")]
 [assembly: AssemblyProduct("Bat Cursor Windows")]
 [assembly: AssemblyDescription("Bat Cursor Windows")]
-[assembly: AssemblyVersion("1.7.5.0")]
-[assembly: AssemblyFileVersion("1.7.5.0")]
+[assembly: AssemblyVersion("1.7.6.0")]
+[assembly: AssemblyFileVersion("1.7.6.0")]
 
 namespace YarasaCursor
 {
@@ -30,15 +30,15 @@ namespace YarasaCursor
             ResizeMode=ResizeMode.NoResize;
             ShowActivated=ShowInTaskbar=Focusable=IsHitTestVisible=false;
             Topmost=true;
-            Width=Math.Min(395,screen.Width*.24);
-            Height=Math.Min(278,screen.Height*.29);
+            Width=Math.Min(570,screen.Width*.32);
+            Height=Math.Min(395,screen.Height*.39);
             Left=right?screen.Right-Width:screen.Left;
             Top=bottom?screen.Bottom-Height:screen.Top;
             Point origin=new Point(right?1:0,bottom?1:0);
             var shade=new RadialGradientBrush{Center=origin,GradientOrigin=origin,RadiusX=1,RadiusY=1};
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(255,10,10,42),0));
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(115,15,16,54),.48));
-            shade.GradientStops.Add(new GradientStop(Color.FromArgb(0,24,21,64),1));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(255,9,13,69),0));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(177,18,32,103),.49));
+            shade.GradientStops.Add(new GradientStop(Color.FromArgb(0,26,41,116),1));
             shade.Freeze();
             Background=shade;
             SourceInitialized+=delegate {
@@ -76,14 +76,16 @@ namespace YarasaCursor
                     _night[i].Show();
                 }
             }
-            if(asleep&&_nightAlpha>=1&&Math.Abs(_night[0].Opacity-_settings.Darkness/100.0)<.001){_lastShade=now;return;}
+            double intensity=_settings.Darkness/100.0;
+            intensity*=.25+.75*intensity;
+            if(asleep&&_nightAlpha>=1&&Math.Abs(_night[0].Opacity-intensity)<.001){_lastShade=now;return;}
             long dt=now-_lastShade;
             if(dt<40)return;
             _lastShade=now;
             _nightAlpha=Math.Max(0,Math.Min(1,_nightAlpha+Math.Min(dt,120)*(asleep?.00072:-.0025)));
             if(_nightAlpha==0){ClearNight();return;}
             double fade=_nightAlpha*_nightAlpha*(3-2*_nightAlpha);
-            foreach(var win in _night)win.Opacity=fade*_settings.Darkness/100.0;
+            foreach(var win in _night)win.Opacity=fade*intensity;
         }
     }
 
@@ -164,8 +166,6 @@ namespace YarasaCursor
                 links.Children.Add(link);_staticButtons.Add(link);
             }
             panel.Children.Add(links);
-            var language=MakePillButton(L.English?"Türkçe":"English",delegate{_ctrl.ChangeLanguage();},new Thickness(12,7,12,7));
-            links.Children.Add(language);_staticButtons.Add(language);
             var releases=MakePillButton(L.T("Sürümler","Releases"),delegate{OpenWeb(_info.WebLink(false)+"/releases");},new Thickness(10,7,10,7));
             links.Children.Add(releases);_staticButtons.Add(releases);
             bool wasUpdating=_updatingUI;_updatingUI=true;

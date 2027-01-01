@@ -1,5 +1,13 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.6
+
+- Sürüklerken pencereyi her fare olayında taşımak yerine kare başına tek konum güncellemesi yapılır. Bekleme ve uykuda işlem sıklığı azalır.
+- Yeni kurulumlarda sade sağ tık menüsü ve yedi adımlı öğretici. Dil seçimi ve öğreticiyi yeniden açma düğmesi Sistem sekmesinde.
+- Uyku sırasında dört köşedeki mavi karartma genişletildi. Yoğunluk Görünüm sekmesinden ayarlanabilir.
+
+Smoother dragging with fewer window moves, reduced idle work, a compact default menu, a seven-step tutorial, language selection under System and stronger adjustable night corners.
+
 ## 1.7.5
 
 - Orijinal bekleme karesinden şeffaf yarasa simgesi ve daha büyük karakter portreleri.

@@ -1,4 +1,4 @@
-﻿﻿using System;
+﻿﻿﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -49,7 +49,8 @@ namespace YarasaCursor
         public bool PauseForGames = false;
         public string ExtraGames = "";
         public string[] PetMenuOrder;
-        public string[] HiddenMenuItems = new string[0];
+        internal static readonly string[] DefaultHidden={"short","roam","sit","play","stretch","purr","sticker","theme","through"};
+        public string[] HiddenMenuItems=(string[])DefaultHidden.Clone();
         public bool Hearts=true, Naps=true, CornerLoops=true, FollowLine=true;
         public int Follower, Weather;
         public string[] Names={"Gece","Pembe","Mavi","Nane","Tarçın","Leylak"};
@@ -62,7 +63,7 @@ namespace YarasaCursor
         public int ParkSeconds=600, Darkness=100;
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
-        public bool TipsDismissed;
+        public bool TourComplete;
         public double PetX = -1;
         public double PetY = -1;
     }
@@ -330,6 +331,8 @@ namespace YarasaCursor
         [DllImport("user32.dll")]
         public static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
 
+        [DllImport("user32.dll")]
+        internal static extern bool SetWindowPos(IntPtr handle, IntPtr after, int x,int y,int width,int height,uint flags);
         public const int GWL_EXSTYLE = -20;
         public const int WS_EX_TRANSPARENT = 0x00000020;
         public const int WS_EX_TOOLWINDOW = 0x00000080;
@@ -1462,9 +1465,19 @@ namespace YarasaCursor
 
         // --- Main Loop (60 FPS) ---
         private long _lastPreviewPaint, _lastRestPaint;
+        private void TuneClock(){
+            bool preview=_ctrlWin!=null&&_ctrlWin.PreviewOpen&&_ctrlWin.IsVisible&&_ctrlWin.WindowState!=WindowState.Minimized;
+            bool asleep=_currentAnim=="06_sleep"||_currentAnim==HangingSleep;
+            bool resting=!_isDragging&&!_isFalling&&!_isRoaming&&!Playing&&!_isFollowingMove&&
+                (asleep||_currentAnim=="04_sit"||_currentAnim=="01_idle");
+            int ms=_friends!=null?30:!_settings.PetVisible?100:resting?(asleep?75:42):15;
+            if(preview)ms=Math.Min(ms,30);
+            if(_tickTimer.Interval.TotalMilliseconds!=ms)_tickTimer.Interval=TimeSpan.FromMilliseconds(ms);
+        }
         private void OnTick(object sender, EventArgs e)
         {
             if (_gamePaused) return;
+            TuneClock();
             long now = _sw.ElapsedMilliseconds;
             double dtMs = now - _lastTickMs;
             if (dtMs > 100) dtMs = 100;
@@ -1499,7 +1512,8 @@ namespace YarasaCursor
             // 2) Update floating desktop pet
             if (_petWin != null && _settings.PetVisible)
             {
-                UpdatePetPhysics(dtSec, dtMs);
+                if(_isDragging)SampleDrag();
+                else UpdatePetPhysics(dtSec, dtMs);
                 AnimData aData = GetAnim(Clip(MainBat,_currentAnim));
                 if (aData != null && aData.Frames.Count > 0)
                 {
@@ -1541,7 +1555,7 @@ namespace YarasaCursor
                     // Keep the rising Zs readable regardless of the last travel direction.
                     bool reverse=Girl(MainBat)&&(_currentAnim=="02_walk"||_currentAnim=="03_run");
                     bool mirror=_settings.FlipDirection&&(_facingRight^reverse)&&_currentAnim!=HangingSleep;
-                    bool resting=_currentAnim=="01_idle"||_currentAnim=="06_sleep"||_currentAnim==HangingSleep;
+                    bool resting=_currentAnim=="01_idle"||_currentAnim=="04_sit"||_currentAnim=="06_sleep"||_currentAnim==HangingSleep;
                     if(!resting||now-_lastRestPaint>=30||_frameIndex==0){
                         _petWin.SetFrame(aData.Frames[_frameIndex],mirror,MainBat);
                         _lastRestPaint=now;
@@ -1943,15 +1957,17 @@ namespace YarasaCursor
             _dragOffsetX = _petX - dip.X;
             _dragOffsetY = _petY - dip.Y;
             _petWin.CaptureMouse();
+            TuneClock();
         }
 
-        public void OnPetMouseMove(MouseEventArgs e)
+        // Sample the newest pointer once per frame, even on high polling rate mice.
+        private void SampleDrag()
         {
-            if (!_isDragging) return;
             Native.POINT mp;
-            Native.GetCursorPos(out mp);
-            Point dip = ToDip(mp.X, mp.Y);
-            if (!_dragMoved && Math.Sqrt(Math.Pow(dip.X - _dragStartX, 2) + Math.Pow(dip.Y - _dragStartY, 2)) > 5)
+            if(!Native.GetCursorPos(out mp))return;
+            Point dip=ToDip(mp.X,mp.Y);
+            double dx=dip.X-_dragStartX,dy=dip.Y-_dragStartY;
+            if(!_dragMoved && dx*dx+dy*dy>25)
             {
                 _dragMoved = true;
                 _tapCount = 0;
@@ -1963,13 +1979,14 @@ namespace YarasaCursor
             {
                 _petX = dip.X + _dragOffsetX;
                 _petY = dip.Y + _dragOffsetY;
-                _petWin.SetPosition(_petX, _petY);
             }
         }
 
         public void OnPetMouseUp(MouseButtonEventArgs e)
         {
             if (!_isDragging) return;
+            SampleDrag();
+            if(_dragMoved)_petWin.SetPosition(_petX,_petY);
             _isDragging = false;
             _petWin.ReleaseMouseCapture();
 
@@ -2345,7 +2362,9 @@ namespace YarasaCursor
                     AppSettings loaded = _json.Deserialize<AppSettings>(txt);
                     if (loaded != null){
                         _settings=loaded;
-                        if(!txt.Contains("\"TipsDismissed\""))_settings.TipsDismissed=true;
+                        if(!txt.Contains("\"TourComplete\""))_settings.TourComplete=true;
+                        if(_settings.PetMenuOrder==null&&(_settings.HiddenMenuItems==null||_settings.HiddenMenuItems.Length==0))
+                            _settings.HiddenMenuItems=(string[])AppSettings.DefaultHidden.Clone();
                     }
                 }
             }
@@ -2495,7 +2514,6 @@ namespace YarasaCursor
                 }
                 _ctrl.OnPetMouseDown(e);
             };
-            MouseMove += delegate(object s, MouseEventArgs e) { _ctrl.OnPetMouseMove(e); };
             MouseUp += delegate(object s, MouseButtonEventArgs e) { _ctrl.OnPetMouseUp(e); };
             SourceInitialized += delegate { ApplyWin32Styles(_ctrl.Settings.ClickThrough); };
         }
@@ -2503,6 +2521,7 @@ namespace YarasaCursor
         private void ApplyWin32Styles(bool clickThrough)
         {
             IntPtr hwnd = new WindowInteropHelper(this).Handle;
+            _handle=hwnd;
             if (hwnd == IntPtr.Zero) return;
             int ex = Native.GetWindowLong(hwnd, Native.GWL_EXSTYLE);
             ex |= Native.WS_EX_TOOLWINDOW;
@@ -2546,15 +2565,24 @@ namespace YarasaCursor
             if (_flip.ScaleX != direction) _flip.ScaleX = direction;
         }
 
+        private IntPtr _handle;
+        private int _pixelX=int.MinValue,_pixelY=int.MinValue;
         public void SetPosition(double centerX, double centerY)
         {
-            // Only move the layered window when its physical pixel changes.
             var source=PresentationSource.FromVisual(this);
-            Matrix scale=source==null?Matrix.Identity:source.CompositionTarget.TransformToDevice;
-            double x=Math.Round((centerX-_size*.5)*scale.M11)/scale.M11;
-            double y=Math.Round((centerY-_size*.5)*scale.M22)/scale.M22;
-            if (Left != x) Left = x;
-            if (Top != y) Top = y;
+            if(source==null||source.CompositionTarget==null||_handle==IntPtr.Zero){
+                Left=centerX-_size*.5;Top=centerY-_size*.5;
+                _pixelX=_pixelY=int.MinValue;
+                return;
+            }
+            Matrix scale=source.CompositionTarget.TransformToDevice;
+            int x=(int)Math.Round((centerX-_size*.5)*scale.M11);
+            int y=(int)Math.Round((centerY-_size*.5)*scale.M22);
+            if(x==_pixelX&&y==_pixelY)return;
+            // One native move for both axes, preserving size, z-order and activation.
+            if(Native.SetWindowPos(_handle,IntPtr.Zero,x,y,0,0,0x0015)){
+                _pixelX=x;_pixelY=y;
+            }
         }
     }
 
@@ -2566,7 +2594,89 @@ namespace YarasaCursor
         private SolidColorBrush _bgCard = BrushFromHex("#221F2D");
         private FrameworkElement _choices;
         private Button _browse;
-        private DockPanel _hints;
+        private Border _tour;
+        private TextBlock _stepTitle, _stepBody;
+        private Button _back, _next, _skip;
+        private int _step;
+        private readonly int[] _tourPages={0,0,1,2,3,4,5};
+        private void BuildTour(DockPanel dock){
+            var box=new StackPanel();
+            _tour=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12),Padding=new Thickness(13,10,13,9),
+                Margin=new Thickness(0,0,0,12),Child=box,Visibility=Visibility.Collapsed};
+            DockPanel.SetDock(_tour,Dock.Top);dock.Children.Add(_tour);
+            _stepTitle=new TextBlock{FontSize=14,FontWeight=FontWeights.SemiBold};
+            _stepBody=new TextBlock{FontSize=12.5,LineHeight=18,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,9)};
+            box.Children.Add(_stepTitle);box.Children.Add(_stepBody);
+            _accentTexts.Add(_stepTitle);_primaryTexts.Add(_stepBody);
+            var buttons=new DockPanel{LastChildFill=false};
+            var pad=new Thickness(12,6,12,6);
+            _skip=MakePillButton(L.T("Atla","Skip"),delegate{EndTour();},pad);
+            _back=MakePillButton(L.T("Geri","Back"),delegate{TourStep(_step-1);},pad);
+            _next=MakePillButton("",delegate{if(_step+1==_tourPages.Length)EndTour();else TourStep(_step+1);},pad);
+            _staticButtons.Add(_skip);_staticButtons.Add(_back);
+            buttons.Children.Add(_skip);DockPanel.SetDock(_next,Dock.Right);buttons.Children.Add(_next);
+            DockPanel.SetDock(_back,Dock.Right);buttons.Children.Add(_back);box.Children.Add(buttons);
+            var replay=MakePillButton(L.T("Öğreticiyi başlat","Start tutorial"),delegate{TourStep(0);},pad);
+            var language=MakePillButton(L.English?"Türkçe":"English",delegate{_ctrl.ChangeLanguage();},pad);
+            var tools=new WrapPanel{Margin=new Thickness(0,0,0,10)};
+            tools.Children.Add(language);tools.Children.Add(replay);_pages[3].Children.Add(tools);
+            _staticButtons.Add(language);_staticButtons.Add(replay);
+            if(!_ctrl.Settings.TourComplete)TourStep(0);
+        }
+        private void TourStep(int step){
+            if(step<0||step>=_tourPages.Length)return;
+            _step=step;
+            _tour.Visibility=Visibility.Visible;
+            SelectPage(_tourPages[step]);
+            _back.IsEnabled=step>0;_back.Opacity=step>0?1:.4;
+            _next.Content=step==6?L.T("Bitir","Finish"):L.T("İleri  →","Next  →");
+            string title,body;
+            switch(step){
+                case 0:
+                    title=L.T("Takipçini seç","Choose your bat");
+                    body=L.T("Soldaki altı yarasadan herhangi birini seç. Örneğin Mavi’ye tıkla, sonra “Mavi imleci takip etsin” düğmesine bas. Gece dışında hepsinin adını değiştirebilirsin.",
+                        "Pick any of the six portraits. Try Mavi, then click “Mavi follows cursor”. You can rename every bat except Gece.");
+                    break;
+                case 1:
+                    title=L.T("Görünümü dene","Try a new look");
+                    body=L.T("Boyut çubuğunu sürükle ve masaüstündeki yarasayı izle. Buradan çerçeveyi, gölgeyi ve uyku karanlığını da ayarlarsın. Hareketleri görmek için soldaki Animasyon önizlemeleri’ni aç.",
+                        "Drag Size and watch your desktop bat. Adjust its outline, shadow and sleep darkness here. Open Animation previews on the left to try a move.");
+                    break;
+                case 2:
+                    title=L.T("Takip ve oyun","Following and play");
+                    body=L.T("Takip hızı ve imleç mesafesini ayarla. Oyun yarıçapını sürüklerken görünen çember, Oyna komutunun sınırını gösterir. Takibe dönmek için Otomatik Takip’e bas.",
+                        "Set the speed and pointer distance. Drag Play radius to show the play area. Click Auto follow to resume tracking.");
+                    break;
+                case 3:
+                    title=L.T("Altı arkadaş birlikte","All six together");
+                    body=L.T("Fare hareketsiz kalınca diğer yarasalar gelir. Beklemeden denemek için bir etkinlik seç, Dene’ye bas ve iki saniye fareyi oynatma. Fareyi hareket ettirince grup ayrılır.",
+                        "Friends arrive when the mouse is idle. Pick an activity, click Try and hold still for two seconds. Move the mouse to end the gathering.");
+                    break;
+                case 4:
+                    title=L.T("Sistem ve sağ tık","System and right-click");
+                    body=L.T("Dili, Windows ile başlatmayı ve oyunlarda duraklamayı buradan değiştir. Yarasaya sağ tıklayıp Uyu’yu dene. Daha fazla komut için Menü Sırasını Düzenle’den Ekle’yi seç.",
+                        "Change language, startup and game pause here. Right-click the bat and try Sleep. Use Edit menu order and Add to reveal more actions.");
+                    break;
+                case 5:
+                    title=L.T("Arkadaşlıkları keşfet","Explore friendships");
+                    body=L.T("Soldan farklı bir yarasa seçerek en çok kiminle oynadığını gör. Tamamlanan grup oyunları bağları güçlendirir. Hafızayı kapatırsan eski puanlar saklanır.",
+                        "Pick another portrait to see its closest friends. Finishing activities builds bonds. Turning off memory keeps existing scores.");
+                    break;
+                default:
+                    title=L.T("Yardıma ihtiyacın olursa","Help and updates");
+                    body=L.T("Bilgi’den sürümleri incele, hata bildir veya öneri yaz. Paneli kapattığında yarasa çalışır. Sağ tıkla paneli açabilir, Sistem’den öğreticiyi tekrar başlatabilirsin.",
+                        "Check releases or report issues here. Closing the panel keeps the bat running. Right-click to reopen it. Replay this guide from System.");
+                    break;
+            }
+            _stepTitle.Text=(step+1)+" / 7    "+title;
+            _stepBody.Text=body;
+            _skip.Visibility=step==6?Visibility.Collapsed:Visibility.Visible;
+        }
+        private void EndTour(){
+            _tour.Visibility=Visibility.Collapsed;
+            _ctrl.Settings.TourComplete=true;
+            _ctrl.SaveSettings();SelectPage(0);
+        }
         internal bool PreviewOpen {get{return _choices!=null&&_choices.Visibility==Visibility.Visible;}}
         private void ShowStill(){
             if(PreviewOpen)return;
@@ -3048,28 +3158,6 @@ namespace YarasaCursor
             _tip.Margin = new Thickness(2, 10, 2, 0);
             _mutedTexts.Add(_tip);
             leftStack.Children.Add(_tip);
-            if(!_ctrl.Settings.TipsDismissed){
-                var hints=_hints=new DockPanel{Margin=new Thickness(2,10,2,0)};
-                var help=new TextBlock{FontSize=12,TextWrapping=TextWrapping.Wrap,VerticalAlignment=VerticalAlignment.Center};
-                string[] tips={
-                    L.T("Yarasaya sağ tıklayarak hareketleri seçebilirsin.","Right-click your bat to choose an action."),
-                    L.T("Grup sekmesinde Dene’ye basıp fareyi iki saniye sabit tut.","In Group, click Try and hold the mouse still for two seconds."),
-                    L.T("Paneli kapattığında yarasa çalışmaya devam eder. Tepsiden tekrar açabilirsin.","Closing the panel keeps the bat running. Reopen it from the system tray.")};
-                int page=0;
-                Button next=null;
-                Action render=delegate{
-                    help.Text=(page+1)+"/3   "+tips[page];
-                    next.Content=page==2?L.T("Bitti","Done"):L.T("Sonraki","Next");
-                };
-                next=MakePillButton("",delegate{
-                    if(++page<3){render();return;}
-                    hints.Visibility=Visibility.Collapsed;
-                    _ctrl.Settings.TipsDismissed=true;_ctrl.SaveSettings();
-                },new Thickness(10,6,10,6));
-                render();_staticButtons.Add(next);_mutedTexts.Add(help);
-                DockPanel.SetDock(next,Dock.Right);hints.Children.Add(next);hints.Children.Add(help);
-                leftStack.Children.Add(hints);
-            }
 
             _leftCard = Card(leftPanel, new Thickness(16));
             Grid.SetColumn(_leftCard, 0);
@@ -3097,6 +3185,7 @@ namespace YarasaCursor
             Heading(_pages[1],L.T("Hareket ve takip", "Motion and tracking"),L.T("İmleci izlerken ve kendi başına gezerken nasıl hareket edeceğini seç.", "Choose how your bat follows the pointer and explores."));
             Heading(_pages[2],L.T("Arkadaşlarla gezinme", "Group activities"),L.T("Fareyi hareket ettirdiğinde arkadaşlar ayrılır ve önceki moda dönersin.", "Move the mouse to end the gathering and resume the previous mode."));
             Heading(_pages[3],L.T("Sistem", "System"),L.T("Oyunlarda duraklatma, başlangıç ve sağ tık menüsü.", "Game pause, startup and context menu."));
+            BuildTour(settingsDock);
             TeamPage();
             Information();
             StackPanel rightStack=_pages[2];
@@ -3392,7 +3481,7 @@ namespace YarasaCursor
                 foreach (Control entry in _ctrl.PetMenuEntries(defaults))
                 {
                     MenuItem command = entry as MenuItem;
-                    if (!defaults && _ctrl.MenuHidden((string)entry.Tag)) hidden.Add((string)entry.Tag);
+                    if(defaults?Array.IndexOf(AppSettings.DefaultHidden,(string)entry.Tag)>=0:_ctrl.MenuHidden((string)entry.Tag)) hidden.Add((string)entry.Tag);
                     list.Items.Add(new ListBoxItem
                     {
                         Opacity = hidden.Contains((string)entry.Tag) ? 0.48 : 1,
@@ -3470,6 +3559,8 @@ namespace YarasaCursor
             Background = _bgPage;
             _headerCard.Background = _bgCard;
             _leftCard.BorderBrush=_rightCard.BorderBrush=_headerCard.BorderBrush=_borderSoft;
+            _tour.Background=_bgPage;_tour.BorderBrush=_bgAccent;
+            SetPillActive(_next,true);
             SelectPage(_page);
             _leftCard.Background = _bgCard;
             _rightCard.Background = _bgCard;
@@ -3563,7 +3654,6 @@ namespace YarasaCursor
             RefreshTeam();
             _browse.Content=PreviewOpen?L.T("Animasyonları kapat  ▴","Close animations  ▴"):L.T("Animasyon önizlemeleri  ▾","Animation previews  ▾");
             SetPillActive(_browse,PreviewOpen);
-            if(_hints!=null)_hints.Visibility=PreviewOpen||_ctrl.Settings.TipsDismissed?Visibility.Collapsed:Visibility.Visible;
             ShowStill();
             for(int i=0;i<6;i++){
                 SpriteFrame portrait=_ctrl.Portrait(i==1||i==5);
