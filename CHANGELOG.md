@@ -1,5 +1,11 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.7.8
+
+İlk öğreticide her adım için yalnızca bir kez 3 saniye beklenir. Geri dönünce veya panel yeniden açılınca kalan süre korunur. Öğreticiyi bitirdikten sonra tekrar izlerken bekleme yoktur.
+
+Each first-run tutorial step requires three seconds once. Progress survives backtracking and reopening the panel. Completed tutorials can be replayed without timers.
+
 ## 1.7.7
 
 Öğreticide Atla kaldırıldı. Her adımda İleri ve son adımda Bitir düğmesi beş saniye sonra açılır. Panel küçültülürse sayaç duraklar.

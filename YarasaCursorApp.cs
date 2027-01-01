@@ -64,6 +64,8 @@ namespace YarasaCursor
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
         public bool TourComplete;
+        public int TourIndex;
+        public int[] TourMilliseconds=new int[7];
         public double PetX = -1;
         public double PetY = -1;
     }
@@ -2313,7 +2315,7 @@ namespace YarasaCursor
         {
             CloseGroup();
             ResetGroupTimer();
-            _settings = new AppSettings{English=L.English};
+            _settings = new AppSettings{English=L.English,TourComplete=_settings.TourComplete,TourIndex=_settings.TourIndex,TourMilliseconds=_settings.TourMilliseconds};
             ReadTeam();_queued=-1;
             CheckGamePause();
             SyncStartupRegistry(_settings.RunAtStartup, false);
@@ -2380,6 +2382,8 @@ namespace YarasaCursor
             if (_settings.Speed > 20) _settings.Speed = 20;
             _settings.ParkSeconds=Math.Max(5,Math.Min(10800,_settings.ParkSeconds));
             _settings.Darkness=Math.Max(0,Math.Min(100,_settings.Darkness));
+            if(_settings.TourMilliseconds==null||_settings.TourMilliseconds.Length!=7)_settings.TourMilliseconds=new int[7];
+            _settings.TourIndex=Math.Max(0,Math.Min(6,_settings.TourIndex));
             if(_settings.Rounds==null||_settings.Rounds.Length!=6)_settings.Rounds=new int[6];
         }
 
@@ -2599,19 +2603,28 @@ namespace YarasaCursor
         private Button _back, _next;
         private readonly DispatcherTimer _tourTimer=new DispatcherTimer();
         private readonly Stopwatch _tourClock=new Stopwatch();
+        private const int TourDelay=3000;
+        private void RecordTourTime(){
+            if(!_tourClock.IsRunning)return;
+            _tourClock.Stop();
+            var progress=_ctrl.Settings.TourMilliseconds;
+            progress[_step]=(int)Math.Min(TourDelay,Math.Max(0,progress[_step])+_tourClock.ElapsedMilliseconds);
+            _tourClock.Reset();
+        }
         private void UpdateCountdown(){
+            RecordTourTime();
             _tourTimer.Stop();
             if(!_tour.IsVisible||WindowState==WindowState.Minimized){
                 _tourClock.Stop();
                 return;
             }
-            _tourClock.Start();
-            long ms=5000-_tourClock.ElapsedMilliseconds;
+            long ms=_ctrl.Settings.TourComplete?0:TourDelay-_ctrl.Settings.TourMilliseconds[_step];
             string label=_step+1==_tourPages.Length?L.T("Bitir","Finish"):L.T("İleri  →","Next  →");
             _next.IsEnabled=ms<=0;
             _next.Content=ms<=0?label:label+"  ("+((ms+999)/1000)+L.T(" sn)"," s)");
             if(ms<=0){_tourClock.Stop();return;}
             _tourTimer.Interval=TimeSpan.FromMilliseconds((ms-1)%1000+1);
+            _tourClock.Start();
             _tourTimer.Start();
         }
         private int _step;
@@ -2630,9 +2643,9 @@ namespace YarasaCursor
             _tourTimer.Tick+=delegate{UpdateCountdown();};
             _tour.IsVisibleChanged+=delegate{UpdateCountdown();};
             StateChanged+=delegate{UpdateCountdown();};
-            Closed+=delegate{_tourTimer.Stop();_tourClock.Stop();};
+            Closed+=delegate{_tourTimer.Stop();RecordTourTime();if(!_ctrl.Settings.TourComplete)_ctrl.SaveSettings();};
             _back=MakePillButton(L.T("Geri","Back"),delegate{TourStep(_step-1);},pad);
-            _next=MakePillButton("",delegate{if(!_next.IsEnabled||_tourClock.ElapsedMilliseconds<5000)return;if(_step+1==_tourPages.Length)EndTour();else TourStep(_step+1);},pad);
+            _next=MakePillButton("",delegate{if(!_next.IsEnabled||(!_ctrl.Settings.TourComplete&&_ctrl.Settings.TourMilliseconds[_step]<TourDelay))return;if(_step+1==_tourPages.Length)EndTour();else TourStep(_step+1);},pad);
             _staticButtons.Add(_back);
             DockPanel.SetDock(_next,Dock.Right);buttons.Children.Add(_next);
             DockPanel.SetDock(_back,Dock.Right);buttons.Children.Add(_back);box.Children.Add(buttons);
@@ -2641,15 +2654,17 @@ namespace YarasaCursor
             var tools=new WrapPanel{Margin=new Thickness(0,0,0,10)};
             tools.Children.Add(language);tools.Children.Add(replay);_pages[3].Children.Add(tools);
             _staticButtons.Add(language);_staticButtons.Add(replay);
-            if(!_ctrl.Settings.TourComplete)TourStep(0);
+            if(!_ctrl.Settings.TourComplete)TourStep(_ctrl.Settings.TourIndex);
         }
         private void TourStep(int step){
             if(step<0||step>=_tourPages.Length)return;
+            RecordTourTime();
+            if(!_ctrl.Settings.TourComplete)_ctrl.Settings.TourIndex=step;
             _step=step;
             _tour.Visibility=Visibility.Visible;
             SelectPage(_tourPages[step]);
             _back.IsEnabled=step>0;_back.Opacity=step>0?1:.4;
-            _tourClock.Reset();_next.IsEnabled=false;
+            _next.IsEnabled=false;
             string title,body;
             switch(step){
                 case 0:
