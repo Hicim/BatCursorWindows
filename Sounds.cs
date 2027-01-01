@@ -12,7 +12,7 @@ using System.Windows.Threading;
 namespace YarasaCursor {
 public partial class AppSettings {
     public bool Sounds=true;
-    public int SoundVolume=25, SoundPack=0;
+    public int SoundVolume=10, SoundPack=0;
 }
 
 internal enum Cue { Left, Right, Purr, Bite, Hello, Love, Win, Knock, Sleep, Curious, Ball }
@@ -214,7 +214,7 @@ public partial class ControlWindow {
         speaker=MakePillButton("",delegate{
             var a=s.Settings;
             a.Sounds=!a.Sounds||a.SoundVolume==0;
-            if(a.Sounds&&a.SoundVolume==0)a.SoundVolume=25;
+            if(a.Sounds&&a.SoundVolume==0)a.SoundVolume=10;
             s.Audio.Stop();SyncAudio();s.SaveSettings();
             if(a.Sounds&&!s.SoundPaused)s.Audio.Play(Cue.Hello,a,s.NowForSound);
         },new Thickness(8,6,8,6));

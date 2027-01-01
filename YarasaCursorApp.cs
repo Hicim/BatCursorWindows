@@ -893,7 +893,7 @@ namespace YarasaCursor
         private void SetGamePaused(bool pause)
         {
             if (pause == _gamePaused) return;
-            _gamePaused = pause;if(pause){Audio.Stop();EndVisit();}
+            _gamePaused = pause;if(pause){EndFriday();Audio.Stop();EndVisit();}
             if (pause)
             {
                 CloseGroup();
@@ -1708,6 +1708,7 @@ namespace YarasaCursor
                 }
             }
 
+            if(FridayTick(now))return;
             if(UpdateGroup(now,dtSec)){
                 _petWin.Stars(false,now,false);
                 Shade((_game==Game.Nap&&_sceneTime>=_travel+1.32&&_sceneTime<_duration-1.4)||
@@ -2708,11 +2709,11 @@ namespace YarasaCursor
             if(_hugStart>=0)_petWin.ApplyWin32Styles(true);
             if (_settings.PetVisible && !_gamePaused)
             {
-                if (!_petWin.IsVisible) _petWin.Show();
+                if (friday==null&&!_petWin.IsVisible) _petWin.Show();
             }
             else
             {
-                EndVisit();if (_petWin.IsVisible) _petWin.Hide();
+                EndFriday();EndVisit();if (_petWin.IsVisible) _petWin.Hide();
             }
             UpdateStatusLabel();
         }
@@ -2826,7 +2827,7 @@ namespace YarasaCursor
         public void ExitApp()
         {
             if (_isExiting) return;
-            _isExiting = true;Audio.Stop();EndVisit();
+            _isExiting = true;EndFriday();Audio.Stop();EndVisit();
             ClearNight();
             SaveSettings();
             UninstallMouseHook();

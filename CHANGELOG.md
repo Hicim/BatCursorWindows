@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.5
+
+Varsayılan ses seviyesi %10 oldu. Grup rotaları yarasaların konumlarına göre belirleniyor. Yeni bir gizli klavye animasyonu eklendi.
+
+Default volume is now 10%. Group routes adapt to the bats’ positions. Added a hidden keyboard animation.
+
 ## 2.1.4
 
 Yarasalar pas verirken ve alırken topa doğru kanat kaldırıyor. Grup uyku molası herkesin bulunduğu yerde başlıyor. Grup etkinliklerine ses efektleri eklendi.

@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Bat Cursor Windows")]
 [assembly: AssemblyProduct("Bat Cursor Windows")]
 [assembly: AssemblyDescription("Bat Cursor Windows")]
-[assembly: AssemblyVersion("2.1.4.0")]
-[assembly: AssemblyFileVersion("2.1.4.0")]
+[assembly: AssemblyVersion("2.1.5.0")]
+[assembly: AssemblyFileVersion("2.1.5.0")]
 
 namespace YarasaCursor
 {

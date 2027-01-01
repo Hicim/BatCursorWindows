@@ -295,9 +295,15 @@ namespace YarasaCursor
                 foreach(int who in _order)if(who!=girl&&who!=_settings.Ex[girl]&&who!=Mate(girl)){_helper=who;break;}
             }
             for(int i=0;i<6;i++)_rank[_order[i]]=i;
-            _center=new Point(_range.Left+_range.Width*.5,_range.Top+_range.Height*.5);
+
             _travel=0;
             _span=Math.Min(_range.Width*.87,Math.Max(380,_settings.Size*6));
+            // Anchor shared routes near a participant, keeping their full footprint on screen.
+            var anchor=_friends[_order[0]].Position;
+            double mx=Math.Min(_range.Width*.49,Math.Max(_span*.48,Math.Min(340,_range.Width*.4)));
+            double my=Math.Min(_range.Height*.49,Math.Max(180,_span*.32));
+            _center=new Point(Math.Max(_range.Left+mx,Math.Min(_range.Right-mx,anchor.X)),
+                Math.Max(_range.Top+my,Math.Min(_range.Bottom-my,anchor.Y)));
             _duration=15;
             for(int i=0;i<6;i++)_arrivalVelocity[i]=_friends[i].Velocity;
             if(g==Game.Hang){
@@ -342,9 +348,16 @@ namespace YarasaCursor
                 }
                 for(int i=0;i<6;i++){
                     double x=(i-2.5)*_span/6;
-                    if(g==Game.Hearts)x=(i/2-1)*_span/3+(i%2==0?-1:1)*Math.Min(_settings.Size*.46,_span/14);
+                    if(g==Game.Hearts){
+                        Point a=_friends[_order[i&~1]].Position,b=_friends[_order[i|1]].Position;
+                        double gap=Math.Min(_settings.Size*.46,_span/14);
+                        double mid=Math.Max(_range.Left+gap,Math.Min(_range.Right-gap,(a.X+b.X)*.5));
+                        _places[i]=Inside(mid+(i%2==0?-gap:gap),(a.Y+b.Y)*.5);
+                        if(_order[i]==_betrayed)_places[i]=a.X<b.X?Inside(_range.Left+gap,a.Y):Inside(_range.Right-gap,a.Y);
+                        continue;
+                    }
                     _places[i]=g==Game.Season?_friends[_order[i]].Position:_center+new Vector(x,0);
-                if(g==Game.Hearts&&_order[i]==_betrayed)_places[i]=Inside(_range.Right-_settings.Size*.4,_center.Y+_range.Height*.26);
+
                 }
             }
             if(g!=Game.Wave&&g!=Game.Season&&g!=Game.Trail&&g!=Game.Butterfly)
