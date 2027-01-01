@@ -1,5 +1,13 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 2.0.2 · Kırmızı atkı / Red scarf
+
+**Türkçe**
+Pembe veya Leylak’ı seçip Görünüm → Gardırop · Kırmızı atkı seçeneğini açın. İki yarasa için seçim ayrı saklanır ve başlangıçta kapalıdır. Atkı, hareketlerin dönüş ve ölçeklerini izler. Diğer dört model değişmedi.
+
+**English**
+Select Pembe or Leylak and enable Appearance → Wardrobe · Red scarf. Each bat has its own preference, off by default. The scarf follows each pose, including rotations and scaling. The other four models are unchanged.
+
 ## 2.0.1 · Bat Life
 
 ### Türkçe

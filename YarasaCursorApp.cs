@@ -94,6 +94,7 @@ namespace YarasaCursor
     public class AnimData
     {
         public AnimDef Def;
+        internal bool Motion;
         public List<SpriteFrame> Frames = new List<SpriteFrame>();
         public List<int> DelaysMs = new List<int>();
         private int[] _ends;
@@ -144,7 +145,9 @@ namespace YarasaCursor
             return unchecked((int)0xff000000)|c;
         }
 
-        public void Draw(Image image,int model=0)
+        internal int ScarfClip,ScarfIndex;
+        private static readonly int[] Reds={unchecked((int)0xff8e1532),unchecked((int)0xffe51d39),unchecked((int)0xffff6061)};
+        public void Draw(Image image,int model=0,bool scarf=false)
         {
             if (ReferenceEquals(image.Tag, this)) return;
             WriteableBitmap surface = image.Source as WriteableBitmap;
@@ -163,6 +166,10 @@ namespace YarasaCursor
                     int color=_colors[_indices==null?i:_indices[i]];
                     pixels[i]=model<2?color:Tint(color,model);
                 }
+            }
+            if(scarf && PetController.Girl(model) && ScarfClip>0 && Width==64 && Height==64 && _indices!=null){
+                foreach(ushort entry in ScarfMasks.Get(ScarfClip,ScarfIndex))
+                    pixels[entry&4095]=Reds[entry>>12];
             }
             surface.WritePixels(new Int32Rect(0, 0, Width, Height), pixels, Width * 4, 0);
             image.Tag = this;
@@ -214,6 +221,13 @@ namespace YarasaCursor
                 if (original.Id != key) continue;
                 AnimDef def = pink ? new AnimDef(id, original.Tr, original.En, original.AutoLoop) : original;
                 AnimData data = Decode(def, _sticker) ?? Decode(def, !_sticker);
+                if(pink && data!=null){
+                    int clip=int.Parse(key.Substring(0,2));
+                    for(int i=0;i<data.Frames.Count;i++){
+                        data.Frames[i].ScarfClip=clip;
+                        data.Frames[i].ScarfIndex=i+(data.Motion?0:256);
+                    }
+                }
                 if (_recent.Count == Capacity) _recent.RemoveAt(Capacity - 1);
                 _recent.Insert(0, data ?? new AnimData { Def = def });
                 return data;
@@ -244,6 +258,8 @@ namespace YarasaCursor
                         if (delay < 1) return null;
                         data.DelaysMs.Add(delay);
                     }
+                    data.Motion=true;
+                    int scarfId=def.Id.StartsWith("pink_",StringComparison.Ordinal)?int.Parse(def.Id.Substring(5,2)):0;
                     byte[] previous=null,buffer=new byte[4096];
                     for (int i = 0; i < count; i++){
                         int offset=0;
@@ -254,7 +270,7 @@ namespace YarasaCursor
                         }
                         int j=0;
                         if(previous!=null)while(j<4096 && buffer[j]==previous[j])j++;
-                        if(j==4096)data.Frames.Add(data.Frames[i-1]);
+                        if(j==4096 && (scarfId==0 || ReferenceEquals(ScarfMasks.Get(scarfId,i),ScarfMasks.Get(scarfId,i-1))))data.Frames.Add(data.Frames[i-1]);
                         else{
                             previous=buffer;buffer=new byte[4096];
                             data.Frames.Add(new SpriteFrame(64,64,palette,previous));
@@ -1290,7 +1306,7 @@ namespace YarasaCursor
         private double _nextGame, _sceneTime, _duration, _travel, _radius, _phase, _checkBounds;
         private Point _center;
         private Drawing.Rectangle _front;
-        private static bool Girl(int i){return i==1||i==5;}
+        internal static bool Girl(int i){return i==1||i==5;}
         private bool Enabled(Game g)
         {
             if((int)g>=(int)Game.Butterfly)return _settings.Extras[(int)g-(int)Game.Butterfly];
@@ -2781,7 +2797,7 @@ namespace YarasaCursor
                     ((Grid)Content).Children.Add(_previous);
                 }
                 _previous.Tag=null;
-                ((SpriteFrame)_img.Tag).Draw(_previous,model);
+                ((SpriteFrame)_img.Tag).Draw(_previous,model,_ctrl.Settings.HasScarf(model));
                 _previous.RenderTransform=new ScaleTransform(_flip.ScaleX,1);
                 _previous.Opacity=0;
                 _previous.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(1,0,TimeSpan.FromMilliseconds(130)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
@@ -2894,10 +2910,12 @@ namespace YarasaCursor
             Title=L.T("Yarasa Animasyonu", "Bat animation");
         }
         private int _shownModel=-1;
+        private bool _shownScarf;
         public void SetFrame(SpriteFrame frame, bool flipX,int model=0)
         {
-            if(_shownModel!=model){_img.Tag=null;_shownModel=model;}
-            frame.Draw(_img,model);
+            bool scarf=_ctrl.Settings.HasScarf(model);
+            if(_shownModel!=model||_shownScarf!=scarf){_shownScarf=scarf;_img.Tag=null;_shownModel=model;}
+            frame.Draw(_img,model,scarf);
             double direction = flipX ? -1 : 1;
             if (_flip.ScaleX != direction) _flip.ScaleX = direction;
         }
@@ -4133,7 +4151,7 @@ namespace YarasaCursor
         public void SetPreviewFrame(SpriteFrame frame)
         {
             if(_lastModel!=Model){ _previewImg.Tag=null; _lastModel=Model; }
-            frame.Draw(_previewImg,Model);
+            frame.Draw(_previewImg,Model,_ctrl.Settings.HasScarf(Model));
             _floorShadow.Visibility = PreviewOpen && PreviewId.EndsWith(PetController.HangingSleep)
                 ? Visibility.Hidden : Visibility.Visible;
         }
@@ -4153,7 +4171,7 @@ namespace YarasaCursor
             ShowStill();
             for(int i=0;i<6;i++){
                 SpriteFrame portrait=_ctrl.Portrait(i==1||i==5);
-                if(portrait!=null)portrait.Draw(_icons[i],i);
+                if(portrait!=null)portrait.Draw(_icons[i],i,_ctrl.Settings.HasScarf(i));
                 _faces[i].Background=i==Model?_indicator.Background:Brushes.Transparent;
                 _faces[i].Foreground=_fgText;
                 _faces[i].BorderBrush=i==Model?_iconSelected:_iconEdge;

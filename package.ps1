@@ -2,7 +2,7 @@
 Push-Location $PSScriptRoot
 try{
     .\build.ps1
-    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
     $root="$PWD\dist\BatCursorWindows"
     $archive="$PWD\dist\installer.payload"
     $stream=[IO.File]::Create($archive)

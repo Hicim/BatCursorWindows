@@ -11,7 +11,40 @@ using Forms=System.Windows.Forms;
 using Drawing=System.Drawing;
 
 namespace YarasaCursor {
+internal static class ScarfMasks {
+    static readonly Dictionary<int,ushort[][]> Cache=new Dictionary<int,ushort[][]>();
+    static readonly ushort[] Empty=new ushort[0];
+    // UI thread only. Share identical masks across both models and both styles.
+    internal static ushort[] Get(int clip,int index){
+        ushort[][] frames;
+        if(!Cache.TryGetValue(clip,out frames))Cache[clip]=frames=Load(clip);
+        return index<frames.Length ? frames[index]??Empty : Empty;
+    }
+    static ushort[][] Load(int clip){
+        using(var stream=typeof(ScarfMasks).Assembly.GetManifestResourceStream("scarf.bin"))
+        using(var reader=new BinaryReader(stream)){
+            while(stream.Position<stream.Length){
+                int id=reader.ReadUInt16(),bytes=reader.ReadUInt16();
+                if(clip!=id){stream.Position+=bytes;continue;}
+                int count=reader.ReadUInt16(),gif=reader.ReadUInt16(),unique=reader.ReadUInt16();
+                var map=new int[count+gif];
+                for(int i=0;i<map.Length;i++)map[i]=reader.ReadUInt16();
+                var masks=new ushort[unique][];
+                for(int i=0;i<unique;i++){
+                    var m=masks[i]=new ushort[reader.ReadUInt16()];
+                    for(int j=0;j<m.Length;j++)m[j]=reader.ReadUInt16();
+                }
+                var result=new ushort[256+gif][];
+                for(int i=0;i<map.Length;i++)result[i<count?i:256+i-count]=masks[map[i]];
+                return result;
+            }
+        }
+        return new ushort[0][];
+    }
+}
 public partial class AppSettings {
+    public bool PinkScarf,LilacScarf;
+    internal bool HasScarf(int model){return model==1?PinkScarf:model==5&&LilacScarf;}
     public bool Economy=true,Adaptive=true,DaySky=true,Typing=true,RestNotice=true,Living=true,Grab=true,TrailStars;
     public int[] Energy=new[]{85,85,85,85,85,85},Corners=new int[24],Crush={1,2,5,1,5,0};
     public int Playful,Quiet,Visits;
@@ -262,8 +295,16 @@ public partial class ControlWindow {
         var b=MakePillButton(text,delegate{click();},new Thickness(10,6,10,6));
         b.Margin=new Thickness(0,3,6,3);_staticButtons.Add(b);p.Children.Add(b);return b;
     }
+    CheckBox _scarf;
+    bool _syncScarf;
+    bool _pinkShown,_lilacShown;
     void LifePanel(){
         var look=_pages[0];var sys=_pages[3];var team=_pages[4];var move=_pages[1];
+        _scarf=AddCheck(look,L.T("Gardırop · Kırmızı atkı","Wardrobe · Red scarf"),delegate(bool on){
+            if(_syncScarf||!PetController.Girl(Model))return;
+            if(Model==1)_ctrl.Settings.PinkScarf=on;else _ctrl.Settings.LilacScarf=on;
+            _ctrl.SaveSettings();HighlightActiveAnim();
+        });
         _clockSky=AddCheck(look,L.T("Manzarayı saate göre değiştir","Scenery by time of day"),delegate(bool v){_ctrl.Settings.DaySky=v;FitLandscape();_ctrl.SaveSettings();});
         _stars=AddCheck(move,L.T("Takipte yıldız izi","Star trail"),delegate(bool v){_ctrl.Settings.TrailStars=v;_ctrl.SaveSettings();});
         _ride=AddCheck(move,L.T("Taşınan pencereye tutun","Swing from moving windows"),delegate(bool v){_ctrl.Settings.Grab=v;_ctrl.SaveSettings();});
@@ -290,6 +331,15 @@ public partial class ControlWindow {
     }
     void LifeRefresh(){
         if(_map==null)return;
+        var outfit=_ctrl.Settings;
+        _syncScarf=true;
+        _scarf.Visibility=PetController.Girl(Model)?Visibility.Visible:Visibility.Collapsed;
+        _scarf.IsChecked=outfit.HasScarf(Model);
+        _syncScarf=false;
+        if(_pinkShown!=outfit.PinkScarf||_lilacShown!=outfit.LilacScarf){
+            _icons[1].Tag=_icons[5].Tag=_previewImg.Tag=null;
+            _pinkShown=outfit.PinkScarf;_lilacShown=outfit.LilacScarf;
+        }
         var s=_ctrl.Settings;
         ShowEnergy();
         _history.Text=L.T("Anı defteri","Memories")+"\n"+(s.Romance?_names[Model]+" → "+_names[s.Crush[Model]]+"\n":"")+string.Join("\n",s.Journal.ToArray());

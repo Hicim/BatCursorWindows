@@ -3,7 +3,7 @@ const fs=require('node:fs'),zlib=require('node:zlib')
 const colors=['000000','18181c','242832','8b385f','4f4e66','f782ac','c9c2e8','fcfdfe','ffb8cc','ff416e','ffffff','391a39','ffd7df','d04b83','a71f52','ffce68'].map(x=>Buffer.from(x,'hex'))
 let ticks
 const circle=2*Math.PI, round=Math.round
-function draw(n,i,count,pink) {
+function draw(n,i,count,pink,scarf=false) {
  const b=Buffer.alloc(4096),phase=i/count,t=phase*circle,s=Math.sin(t),c=Math.cos(t),pulse=(1-c)/2
  const ink=pink?3:4,face=pink?8:1,wing=pink?5:1,shade=pink?13:2,eye=pink?11:7
  function dot(x,y,k){x=round(x);y=round(y);if(x>=0&&x<64&&y>=0&&y<64)b[x+y*64]=k}
@@ -126,6 +126,11 @@ function draw(n,i,count,pink) {
  if(pink){
   const bow=['ee   ee','e9e e9e','e79f99e','e9e e9e','ee   ee']
   bow.forEach((row,j)=>[...row].forEach((p,k)=>{if(p!=' ')pt(-9+k,-12+j,parseInt(p,16))}))
+ }
+ // Mask-only indices. Use the body's transform and let foreground props occlude the scarf.
+ if(scarf && pink){
+  const rows=['12           21','122211111112221',' 1222222222331 ','  111111112321 ','          12221','           1321','           1221','           11  ']
+  rows.forEach((row,j)=>[...row].forEach((v,k)=>{if(v!=' ')pt(k-7,j+2,15+Number(v))}))
  }
  const cos=Math.cos(angle),sin=Math.sin(angle)
  for(let j=0;j<64;j++)for(let k=0;k<64;k++){
