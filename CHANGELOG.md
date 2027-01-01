@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.0.9
+
+Yeni kurulumlar 60 px boyut, 5 takip hızı ve 90 FPS hedefiyle başlar. Tekli keşif 3, grup etkinlikleri 6 dakika sonra başlar. Varsayılan Ayarlar kişisel kayıtları korur. Sol menü ve yedi adımlı öğretici yenilendi.
+
+New defaults include 60 px size, follow speed 5 and a 90 FPS target. Solo exploration starts after 3 minutes and group activities after 6. Restore defaults keeps personal records. Updated navigation and seven-step tutorial.
+
 ## 2.0.8
 
 İmleç takibi öncelikli. Kendiliğinden başlayan tepkiler seyrekleşti. Fareyi oynatınca otomatik keşif ve gezinme durur. Elle başlatılan oyunlar ve gezinme korunur.

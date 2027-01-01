@@ -42,7 +42,7 @@ namespace YarasaCursor
             if(_settings.Bonds==null||_settings.Bonds.Length!=36)_settings.Bonds=new int[36];
             if(_settings.Follower<0||_settings.Follower>5)_settings.Follower=0;
             if(_settings.Weather<0||_settings.Weather>5)_settings.Weather=0;
-            if(_settings.Extras==null||_settings.Extras.Length!=5)_settings.Extras=new[]{true,true,true,true,true};
+            if(_settings.Extras==null||_settings.Extras.Length!=5)_settings.Extras=new[]{true,true,true,false,true};
             PreviewModel=MainBat;
         }
         internal bool Rename(int i,string value)

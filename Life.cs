@@ -43,8 +43,8 @@ internal static class ScarfMasks {
     }
 }
 public partial class AppSettings {
-    public bool PinkScarf,LilacScarf;
-    public int PinkLook,LilacLook;
+    public bool PinkScarf=true,LilacScarf=true;
+    public int PinkLook=40,LilacLook=76;
     public long[] TogetherSince=new long[6],LastParty=new long[6],Separated=new long[6];
     public bool SmartReactions=true,PartnerVisits=true;
     internal int Look(int i){

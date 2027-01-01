@@ -8,7 +8,7 @@
 
 ## Gece ve arkadaşları
 
-**Bat Life 2.0.6** · 62 animasyon. Hareket menüsünde pencereye tutunmayı açıp bir pencereyi başlık çubuğundan sürükle. Grup menüsünde Kelebek kovalamaca veya Mevsimsel hareketler seçeneğini dene.
+**Bat Life 2.0.9** · 62 animasyon. Hareketler menüsünde pencereye tutunmayı açıp bir pencereyi başlık çubuğundan sürükle. Grup menüsünde Kelebek kovalamaca veya Mevsimsel hareketler seçeneğini dene.
 
 **Sistem → Canlı FPS sayacını göster** seçeneğiyle güncelleme hızını, FPS hedefini ve saniyedeki poz değişimini takip edebilirsin. Hareketsizken güç tasarrufu için hız düşer.
 
@@ -29,7 +29,7 @@ Gece imlecini takip eder. Fareyi dinlendirdiğinde Pembe, Mavi, Nane, Tarçın v
 2. Kurulumu onayla. Uygulama açılır ve masaüstüne **Bat Cursor Windows** kısayolu eklenir.
 3. Yarasaya sağ tıkla ve **Kontrol Panelini Aç** seçeneğini kullan. **Grup → Dene** ile beklemeden oyunları izle. **Sistem → English** ile dili değiştir. **Sistem → Öğreticiyi başlat** ile yedi adımlı turu tekrar açabilirsin.
 
-İlk açılışta Windows ile başlatma açık, oyunlarda otomatik duraklatma kapalıdır. İkisini de **Sistem** bölümünden değiştirebilirsin. Grup 10 dakika hareketsizlikten sonra toplanır.
+İlk açılışta Windows ile başlatma açık, oyunlarda otomatik duraklatma kapalıdır. İkisini de **Sistem** bölümünden değiştirebilirsin. Fare 3 dakika hareketsiz kalınca tekli keşif başlar, 6 dakika dolunca grup toplanır. Varsayılan Ayarlar düğmesi isimlerini ve anılarını korur.
 
 Windows 10/11 ve .NET Framework 4.8 gerekir. Dosyalar dijital imzasızdır. Paneli kapattığında uygulama tepside kalır. Tamamen kapatmak için **Çıkış** seçeneğini kullan.
 

@@ -28,8 +28,8 @@ namespace YarasaCursor
     public partial class AppSettings
     {
         public bool UseSticker = false;
-        public double Size = 50;
-        public double Speed = 3;
+        public double Size = 60;
+        public double Speed = 5;
         public int AnimationSpeed = 100;
         public double FollowDistance = 85;
         public double PlayRadius = 150;
@@ -40,18 +40,18 @@ namespace YarasaCursor
         public bool AlwaysOnTop = true;
         public bool ClickThrough = false;
         public bool Romance=true,Drama=true,Collisions=true;
-        public int Fps=30;
+        public int Fps=90;
         public bool ShowFps=true;
         public int[] Pair={-1,-1,-1,-1,-1,-1},Ex={-1,-1,-1,-1,-1,-1},Cool=new int[6];
         public void ClearPairs(){TogetherSince=new long[6];LastParty=new long[6];Separated=new long[6];for(int i=0;i<6;i++){Pair[i]=Ex[i]=-1;Cool[i]=0;}}
         public bool PanelMotion = true;
         public bool ShowShadow = true;
-        public bool NightCorners = true;
+        public bool NightCorners = false;
         public bool PetVisible = true;
         public bool RunAtStartup = true;
-        public bool ScrollRoll = true;
+        public bool ScrollRoll = false;
         public bool SleepFade = false;
-        public bool FreeRoam = true;
+        public bool FreeRoam = false;
         public bool PauseForGames = false;
         public string ExtraGames = "";
         public string[] PetMenuOrder;
@@ -62,12 +62,12 @@ namespace YarasaCursor
         public string[] Names={"Gece","Pembe","Mavi","Nane","Tarçın","Leylak"};
         public int[] Bonds=new int[36];
         public bool Memory=true;
-        public bool[] Extras={true,true,true,true,true};
+        public bool[] Extras={true,true,true,false,true};
         public bool Personalities=true, Wave=true;
         public bool CatchUp=true, ParkEnabled=true;
         public bool English, UpdateAlerts=true;
-        public int ParkSeconds=300, Darkness=100, SoloSeconds=60;
-        public bool Explore=true,Hugs=true;
+        public int ParkSeconds=360, Darkness=50, SoloSeconds=180;
+        public bool Explore=true,Hugs=false;
         public int[] Rounds=new int[6];
         public bool DarkTheme = true;
         public int Landscape;
@@ -2686,11 +2686,22 @@ namespace YarasaCursor
             try { Process.Start("explorer.exe", _baseDir); } catch { }
         }
 
+        internal static AppSettings DefaultPreferences(AppSettings old){
+            // Personal records have their own reset action on the Team page.
+            return new AppSettings{
+                English=L.English,TourComplete=old.TourComplete,TourIndex=old.TourIndex,TourMilliseconds=old.TourMilliseconds,
+                Names=old.Names,Bonds=old.Bonds,Rounds=old.Rounds,Journal=old.Journal,
+                Pair=old.Pair,Ex=old.Ex,Cool=old.Cool,Crush=old.Crush,TogetherSince=old.TogetherSince,
+                LastParty=old.LastParty,Separated=old.Separated,Energy=old.Energy,Corners=old.Corners,
+                Playful=old.Playful,Quiet=old.Quiet,Visits=old.Visits
+            };
+        }
         public void ResetSettings()
         {
             CloseGroup();
             ResetGroupTimer();
-            _settings = new AppSettings{English=L.English,TourComplete=_settings.TourComplete,TourIndex=_settings.TourIndex,TourMilliseconds=_settings.TourMilliseconds};
+            EndVisit();_pulseEnd=_chaseEnd=0;_response=null;_moment=0;_spinFollowSec=0;
+            _settings=DefaultPreferences(_settings);
             ReadTeam();_queued=-1;
             CheckGamePause();
             SyncStartupRegistry(_settings.RunAtStartup, false);
@@ -3047,16 +3058,16 @@ namespace YarasaCursor
             _tourTimer.Start();
         }
         private int _step;
-        private readonly int[] _tourPages={0,0,1,2,3,4,5};
+        private readonly int[] _tourPages={0,1,2,7,8,6,3};
         private void BuildTour(DockPanel dock){
             var box=new StackPanel();
             _tour=new Border{BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(12),Padding=new Thickness(13,10,13,9),
                 Margin=new Thickness(0,0,0,12),Child=box,Visibility=Visibility.Collapsed};
             DockPanel.SetDock(_tour,Dock.Top);dock.Children.Add(_tour);
-            _stepTitle=new TextBlock{FontSize=14,FontWeight=FontWeights.SemiBold};
-            _stepBody=new TextBlock{FontSize=12.5,LineHeight=18,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,9)};
+            _stepTitle=new TextBlock{FontSize=16,FontWeight=FontWeights.Bold,TextWrapping=TextWrapping.Wrap};
+            _stepBody=new TextBlock{FontSize=14,FontWeight=FontWeights.Bold,LineHeight=21,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,5,0,9)};
             box.Children.Add(_stepTitle);box.Children.Add(_stepBody);
-            _accentTexts.Add(_stepTitle);_primaryTexts.Add(_stepBody);
+
             var buttons=new DockPanel{LastChildFill=false};
             var pad=new Thickness(12,6,12,6);
             _tourTimer.Tick+=delegate{UpdateCountdown();};
@@ -3073,7 +3084,7 @@ namespace YarasaCursor
             var tools=new WrapPanel{Margin=new Thickness(0,0,0,10)};
             tools.Children.Add(language);tools.Children.Add(replay);_pages[3].Children.Add(tools);
             _staticButtons.Add(language);_staticButtons.Add(replay);
-            if(!_ctrl.Settings.TourComplete)TourStep(_ctrl.Settings.TourIndex);
+
         }
         private void TourStep(int step){
             if(step<0||step>=_tourPages.Length)return;
@@ -3088,41 +3099,34 @@ namespace YarasaCursor
             switch(step){
                 case 0:
                     title=L.T("Takipçini seç","Choose your bat");
-                    body=L.T("Soldaki altı yarasadan herhangi birini seç. Örneğin Mavi’ye tıkla, sonra “Mavi imleci takip etsin” düğmesine bas. Gece dışında hepsinin adını değiştirebilirsin.",
-                        "Pick any of the six portraits. Try Mavi, then click “Mavi follows cursor”. You can rename every bat except Gece.");
+                    body=L.T("Soldan bir yarasa seç ve takip düğmesine bas. Görünüm’de boyutunu ve gölgesini ayarla.","Pick a bat on the left and press its follow button. Adjust size and shadow in Appearance.");
                     break;
                 case 1:
-                    title=L.T("Görünümü dene","Try a new look");
-                    body=L.T("Boyut çubuğunu sürükle ve masaüstündeki yarasayı izle. Buradan çerçeveyi, gölgeyi ve uyku karanlığını da ayarlarsın. Hareketleri görmek için Animasyonlar sekmesini aç.",
-                        "Drag Size and watch your desktop bat. Adjust its outline, shadow and sleep darkness here. Open Animations on the left to try a move.");
+                    title=L.T("Takip hızını ayarla","Adjust tracking");
+                    body=L.T("Takip hızını ve imleçle yarasa arasındaki mesafeyi ayarla. Yarasayı taşımak için sürükle.","Set speed and pointer distance. Drag the bat to move it.");
                     break;
                 case 2:
-                    title=L.T("Takip ve oyun","Following and play");
-                    body=L.T("Takip hızını ve imleç mesafesini ayarla. Oyun yarıçapını sürüklerken görünen çember, Oyna komutunun sınırını gösterir. Animasyonlar sekmesindeki seçimler yalnızca önizlemede oynar.",
-                        "Set the speed and pointer distance. Drag Play radius to show the play area. Animations selected in the panel play only in the preview.");
+                    title=L.T("Arkadaşlarını çağır","Invite friends");
+                    body=L.T("Bir oyun seç, Dene’ye bas ve fareyi iki saniye oynatma. Arkadaşlıkları Ekip’te görebilirsin.","Pick a game, press Try and keep the mouse still for two seconds. See friendships in Team.");
                     break;
                 case 3:
-                    title=L.T("Altı arkadaş birlikte","All six together");
-                    body=L.T("Fare hareketsiz kalınca diğer yarasalar gelir. Beklemeden denemek için bir etkinlik seç, Dene’ye bas ve iki saniye fareyi oynatma. Fareyi hareket ettirince grup ayrılır.",
-                        "Friends arrive when the mouse is idle. Pick an activity, click Try and hold still for two seconds. Move the mouse to end the gathering.");
+                    title=L.T("Gardırobu dene","Try the wardrobe");
+                    body=L.T("Pembe veya Leylak için bir aksesuar seç. Çıkarmak için aynı parçaya tekrar bas.","Choose an accessory for Pembe or Leylak. Press it again to remove it.");
                     break;
                 case 4:
-                    title=L.T("Sistem ve sağ tık","System and right-click");
-                    body=L.T("Dili, Windows ile başlatmayı ve oyunlarda duraklamayı buradan değiştir. Yarasaya sağ tıklayıp Uyu’yu dene. Daha fazla komut için Menü Sırasını Düzenle’den Ekle’yi seç.",
-                        "Change language, startup and game pause here. Right-click the bat and try Sleep. Use Edit menu order and Add to reveal more actions.");
+                    title=L.T("Başını okşa","Pet your bat");
+                    body=L.T("İmleci tıklamadan yarasanın başında sağa sola gezdir. Meyve vermek veya yakalamaca oynamak için yarasaya sağ tıkla.","Move the pointer across its head without clicking. Right-click to offer fruit or play chase.");
                     break;
                 case 5:
-                    title=L.T("Arkadaşlıkları keşfet","Explore friendships");
-                    body=L.T("Soldan farklı bir yarasa seçerek en çok kiminle oynadığını gör. Tamamlanan grup oyunları bağları güçlendirir. Hafızayı kapatırsan eski puanlar saklanır.",
-                        "Pick another portrait to see its closest friends. Finishing activities builds bonds. Turning off memory keeps existing scores.");
+                    title=L.T("Bir hareket seç","Preview a move");
+                    body=L.T("Hareketi solda izle. Masaüstündeki yarasa seni takip etmeye devam eder.","Watch the move on the left. Your desktop bat keeps following you.");
                     break;
                 default:
-                    title=L.T("Yardıma ihtiyacın olursa","Help and updates");
-                    body=L.T("Bilgi’den sürümleri incele, hata bildir veya öneri yaz. Paneli kapattığında yarasa çalışır. Sağ tıkla paneli açabilir, Sistem’den öğreticiyi tekrar başlatabilirsin.",
-                        "Check releases or report issues here. Closing the panel keeps the bat running. Right-click to reopen it. Replay this guide from System.");
+                    title=L.T("Paneli yeniden aç","Reopen the panel");
+                    body=L.T("Paneli kapatınca yarasa çalışır. Sağ tıkla paneli aç. Sistem’den dili ve FPS’i değiştir, Bilgi’den hata bildir.","Your bat stays active when the panel closes. Right-click to reopen it. Set language and FPS in System or report bugs in About.");
                     break;
             }
-            _stepTitle.Text=(step+1)+" / 7    "+title;
+            _stepTitle.Text=(step+1)+" / "+_tourPages.Length+"    "+title;
             _stepBody.Text=body;
             UpdateCountdown();
         }
@@ -3563,8 +3567,8 @@ namespace YarasaCursor
             _staticButtons.Add(btnReload);
             _staticButtons.Add(btnFolder);
             _staticButtons.Add(btnQuit);
-            var reset=MakePillButton(L.T("Resetleme", "Restart"),delegate{ _ctrl.ResetMotion();RefreshUI(); },new Thickness(9,8,9,8));
-            reset.ToolTip=L.T("Ayarları ve arkadaşlıkları koruyarak hareket ve animasyonları yeniden başlat.", "Restart motion and animations without losing settings or friendships.");
+            var reset=MakePillButton(L.T("Varsayılan Ayarlar", "Restore defaults"),delegate{ RestorePreferences(); },new Thickness(9,8,9,8));
+            reset.ToolTip=L.T("İlk kurulum ayarlarına dön. İsimler ve anılar korunur.", "Restore initial settings. Names and memories are kept.");
             _staticButtons.Add(reset);topBtns.Children.Add(reset);
             topBtns.Children.Add(_btnTheme);
             topBtns.Children.Add(_btnTogglePet);
@@ -3702,7 +3706,7 @@ namespace YarasaCursor
             var settingsDock=new DockPanel();
             var nav=_nav=new UniformGrid{Rows=9,Columns=1};
             string[] symbols={"\uE790","\uE962","\uE716","\uE713","\uE77B","\uE946","\uE768","\uE7E6","\uEB51"};
-            var labels=new[]{L.T("Görünüm", "Appearance"),L.T("Hareket", "Motion"),L.T("Grup", "Group"),L.T("Sistem", "System"),L.T("Ekip", "Team"),L.T("Bilgi", "About"),L.T("Animasyonlar","Animations"),L.T("Gardırop","Wardrobe"),L.T("Etkileşim","Interact")};
+            var labels=new[]{L.T("Görünüm", "Appearance"),L.T("Hareketler", "Motion"),L.T("Grup", "Group"),L.T("Sistem", "System"),L.T("Ekip", "Team"),L.T("Bilgi", "About"),L.T("Animasyon","Animations"),L.T("Gardırop","Wardrobe"),L.T("Etkileşim","Interact")};
             var pages=new Grid();
             for(int i=0;i<labels.Length;i++){
                 int page=i;
@@ -3717,7 +3721,7 @@ namespace YarasaCursor
                 pages.Children.Add(_pages[i]);
             }
             _pages[6].Children.Add(wrap);
-            foreach(int index in new[]{0,1,2,4,3,5,6,7,8})nav.Children.Add(_tabs[index]);
+            foreach(int index in new[]{0,1,2,4,7,8,6,3,5})nav.Children.Add(_tabs[index]);
             MountGlass(main,root);
             _divider=new Border{Height=0};
             DockPanel.SetDock(_divider,Dock.Top);settingsDock.Children.Add(_divider);
@@ -4001,9 +4005,7 @@ namespace YarasaCursor
             _staticButtons.Add(editOrder);
             rightStack.Children.Add(editOrder);
 
-            Button btnReset=MakePillButton(L.T("Varsayılana dön", "Restore defaults"),delegate{
-                if(MessageBox.Show(this,L.T("Tüm ayarlar sıfırlansın mı?", "Reset all settings?"),"Bat Cursor Windows",MessageBoxButton.YesNo,MessageBoxImage.Question)==MessageBoxResult.Yes)_ctrl.ResetSettings();
-            },new Thickness(14,8,14,8));
+            Button btnReset=MakePillButton(L.T("Varsayılana dön", "Restore defaults"),delegate{RestorePreferences();},new Thickness(14,8,14,8));
             btnReset.HorizontalAlignment = HorizontalAlignment.Left;
             btnReset.Margin = new Thickness(0, 12, 0, 0);
             _staticButtons.Add(btnReset);
@@ -4024,10 +4026,19 @@ namespace YarasaCursor
             }
             Grid.SetColumn(_rightCard, 2);
             main.Children.Add(_rightCard);
+            if(!_ctrl.Settings.TourComplete)TourStep(_ctrl.Settings.TourIndex);
 
             Content = root;
         }
 
+        private void RestorePreferences(){
+            _ctrl.ResetSettings();
+            _demo.SelectedIndex=0;
+            _selectedClip="01_idle";_momentDemo=63;
+            _ctrl.RestartPreview();
+            SelectPage(_tour.Visibility==Visibility.Visible?_tourPages[_step]:0);
+            RefreshUI();
+        }
         public void EditMenuOrder()
         {
             Window dialog = new Window
@@ -4145,7 +4156,10 @@ namespace YarasaCursor
                 _fgText=BrushFromHex("#22212E");_fgMuted=BrushFromHex("#5D5B70");_borderSoft=BrushFromHex("#DDDDE8");
             }
             ApplyGlass(dark);
-            _tour.Background=_bgPage;_tour.BorderBrush=_bgAccent;
+            _tour.Background=BrushFromHex(dark?"#272342":"#F0EDFF");
+            _tour.BorderBrush=BrushFromHex(dark?"#A79CFF":"#8270C9");
+            _stepTitle.Foreground=BrushFromHex(dark?"#FFDC88":"#51339F");
+            _stepBody.Foreground=BrushFromHex(dark?"#FBFAFF":"#252044");
             SetPillActive(_next,true);
             SelectPage(_page);
             _divider.Background = _borderSoft;
