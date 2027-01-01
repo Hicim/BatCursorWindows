@@ -44,12 +44,32 @@ internal static class ScarfMasks {
 }
 public partial class AppSettings {
     public bool PinkScarf,LilacScarf;
+    public int PinkLook,LilacLook;
+    public long[] TogetherSince=new long[6],LastParty=new long[6],Separated=new long[6];
+    public bool SmartReactions=true,PartnerVisits=true;
+    internal int Look(int i){
+        if(!PetController.Girl(i))return 0;
+        int value=(i==1?PinkLook:LilacLook)&124;
+        return (value&28)|(HasScarf(i)?Math.Min(3,1+(value>>5)):0);
+    }
+    internal void Dress(int i,int slot){
+        if(!PetController.Girl(i))return;
+        int v=Look(i);
+        if(slot<5)v=(v&28)|(slot==0||(v&3)==slot?0:slot);
+        else if(slot==8)v^=16;
+        else v=(v&19)|((v&12)==(slot-4)*4?0:(slot-4)*4);
+        if(i==1){PinkScarf=(v&3)!=0;PinkLook=(v&28)+Math.Max(0,(v&3)-1)*32;}
+        else{LilacScarf=(v&3)!=0;LilacLook=(v&28)+Math.Max(0,(v&3)-1)*32;}
+    }
     internal bool HasScarf(int model){return model==1?PinkScarf:model==5&&LilacScarf;}
     public bool Economy=true,Adaptive=true,DaySky=true,Typing=true,RestNotice=true,Living=true,Grab=true,TrailStars;
     public int[] Energy=new[]{85,85,85,85,85,85},Corners=new int[24],Crush={1,2,5,1,5,0};
     public int Playful,Quiet,Visits;
     public List<string> Journal=new List<string>();
     public void NormalizeLife(){
+        if(TogetherSince==null||TogetherSince.Length!=6)TogetherSince=new long[6];
+        if(LastParty==null||LastParty.Length!=6)LastParty=new long[6];
+        if(Separated==null||Separated.Length!=6)Separated=new long[6];
         if(Energy==null||Energy.Length!=6)Energy=new[]{85,85,85,85,85,85};
         if(Corners==null||Corners.Length!=24)Corners=new int[24];
         if(Crush==null||Crush.Length!=6)Crush=new[]{1,2,5,1,5,0};
@@ -295,16 +315,9 @@ public partial class ControlWindow {
         var b=MakePillButton(text,delegate{click();},new Thickness(10,6,10,6));
         b.Margin=new Thickness(0,3,6,3);_staticButtons.Add(b);p.Children.Add(b);return b;
     }
-    CheckBox _scarf;
-    bool _syncScarf;
-    bool _pinkShown,_lilacShown;
     void LifePanel(){
         var look=_pages[0];var sys=_pages[3];var team=_pages[4];var move=_pages[1];
-        _scarf=AddCheck(look,L.T("Gardırop · Kırmızı atkı","Wardrobe · Red scarf"),delegate(bool on){
-            if(_syncScarf||!PetController.Girl(Model))return;
-            if(Model==1)_ctrl.Settings.PinkScarf=on;else _ctrl.Settings.LilacScarf=on;
-            _ctrl.SaveSettings();HighlightActiveAnim();
-        });
+        BuildExtras();
         _clockSky=AddCheck(look,L.T("Manzarayı saate göre değiştir","Scenery by time of day"),delegate(bool v){_ctrl.Settings.DaySky=v;FitLandscape();_ctrl.SaveSettings();});
         _stars=AddCheck(move,L.T("Takipte yıldız izi","Star trail"),delegate(bool v){_ctrl.Settings.TrailStars=v;_ctrl.SaveSettings();});
         _ride=AddCheck(move,L.T("Taşınan pencereye tutun","Swing from moving windows"),delegate(bool v){_ctrl.Settings.Grab=v;_ctrl.SaveSettings();});
@@ -331,16 +344,7 @@ public partial class ControlWindow {
     }
     void LifeRefresh(){
         if(_map==null)return;
-        var outfit=_ctrl.Settings;
-        _syncScarf=true;
-        _scarf.Visibility=PetController.Girl(Model)?Visibility.Visible:Visibility.Collapsed;
-        _scarf.IsChecked=outfit.HasScarf(Model);
-        _syncScarf=false;
-        if(_pinkShown!=outfit.PinkScarf||_lilacShown!=outfit.LilacScarf){
-            _icons[1].Tag=_icons[5].Tag=_previewImg.Tag=null;
-            _pinkShown=outfit.PinkScarf;_lilacShown=outfit.LilacScarf;
-        }
-        var s=_ctrl.Settings;
+        var s=_ctrl.Settings;RefreshCloset();
         ShowEnergy();
         _history.Text=L.T("Anı defteri","Memories")+"\n"+(s.Romance?_names[Model]+" → "+_names[s.Crush[Model]]+"\n":"")+string.Join("\n",s.Journal.ToArray());
         var pts=new Point[6];_map.Children.Clear();

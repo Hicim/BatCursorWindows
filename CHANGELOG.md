@@ -1,5 +1,19 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 2.0.6 · Etkileşim / Interact
+
+### Türkçe
+- Başını tıklamadan sağa sola okşadığın yarasa gözlerini kapatıp kalp çıkarır. Etkileşim sekmesinden veya sağ tıkla meyve verebilir veya yakalamaca başlatabilirsin.
+- Selamlaşma, cama tıklatma, uyanma, taşınma, imleçten kaçma, pencere merakı, saklanma ve gece alışkanlıkları.
+- Partner ziyaretleri, atkı hediyesi, ortak şemsiye, battaniye, dertleşme ve yıl dönümü kutlaması. Mevcut çiftler için tarih ilk kalpli buluşmadan itibaren tutulur.
+- Gardırop sadece Pembe ve Leylak için. Üç atkı rengi, kiraz ve yıldız tokaları, çiçek tacı, kalpli gözlük. Seçili parçaya tekrar basarak çıkar.
+
+### English
+- Stroke the head without clicking. Use Interact or right-click to offer fruit or start a chase.
+- Greetings, glass tapping, wake-up and carrying reactions, pointer dodges, window curiosity, hiding and nighttime habits.
+- Partner visits, scarf gifts, shared umbrellas and blankets, comforting friends and anniversary celebrations. Existing couples start tracking dates at the first heart scene.
+- Wardrobe for Pembe and Leylak only. Three scarf colors, cherry and star clips, flower crown and heart glasses. Select again to unequip.
+
 ## 2.0.2 · Kırmızı atkı / Red scarf
 
 **Türkçe**

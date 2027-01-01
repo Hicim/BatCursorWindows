@@ -16,6 +16,15 @@ function draw(n,i,count,pink,scarf=false) {
  let x=32,y=33+2*s,l=8+7*c,r=l,angle=0,wide=1,high=1,blink=Math.floor(i)===count-2,joy=false,mouth=false,feet=0
  const side=pink?-1:1
  switch(n){
+ case 63: y=34+1.5*s;angle=.11*s;joy=true;l=r=-3+2*c;break
+ case 64:case 65:case 66:y=32+2*Math.abs(s);mouth=c>0;joy=c<0;l=r=-3;break
+ case 67:y=33;l=r=2;break
+ case 68:y=31+2*s;angle=.26*c;l=r=9;break
+ case 69:y=35;l=r=-3;blink=true;break
+ case 70:y=35;l=r=-3;break
+ case 71:y=33;angle=.2*s;l=r=-3;break
+ case 72:y=33;l=r=4;break
+ case 73:y=33;angle=.2;joy=true;break
  case 1:y=31+3*s;angle=.045*s;high=1+.024*c;break
  case 2:y=34+Math.abs(2*s);feet=2*s;l=6+4*s;r=6-4*s;angle=.085*s;wide=1+.028*c;high=1-.045*Math.cos(t*2);break
  case 3:y=32+3*c;feet=3*s;l=r=11+9*c;angle=-.2+.09*s;break
@@ -128,7 +137,13 @@ function draw(n,i,count,pink,scarf=false) {
   bow.forEach((row,j)=>[...row].forEach((p,k)=>{if(p!=' ')pt(-9+k,-12+j,parseInt(p,16))}))
  }
  // Mask-only indices. Use the body's transform and let foreground props occlude the scarf.
- if(scarf && pink){
+  if(scarf>1 && pink){
+  function patch(x,y,rows){rows.forEach((r,j)=>[...r].forEach((c,k)=>{if(c!=' ')pt(x+k,y+j,15+Number(c))}))}
+  if(scarf===2)patch(2,-14,['    44 ','  44444',' 4 4   ',' 4  4  ','222 222','232 232','121 121'])
+  if(scarf===3)for(let x=-6;x<=6;x+=4)patch(x-2,-12+round(Math.abs(x)/3),['  5  ',' 565 ','56565',' 545 ',' 4 4 '])
+  if(scarf===4)patch(2,-13,['   6   ','  666  ','6663666',' 66666 ','  666  ',' 6   6 '])
+  if(scarf===5)patch(-8,-5,[' 22 22     22 22 ','2337222   2337222','27777772222777772',' 27772     27772 ','  272       272  ','   2         2   '])
+ }else if(scarf && pink){
   const rows=['12           21','122211111112221',' 1222222222331 ','  111111112321 ','          12221','           1321','           1221','           11  ']
   rows.forEach((row,j)=>[...row].forEach((v,k)=>{if(v!=' ')pt(k-7,j+2,15+Number(v))}))
  }
@@ -149,6 +164,18 @@ function draw(n,i,count,pink,scarf=false) {
   stamp(46,29-round(phase*11),['666',' 6 ','666'])
   stamp(49,20-round(phase*10),['3333','  3 ',' 3  ','3333'])
  }
+ if(n===63)heart(x+13,y-10-6*pulse)
+ if(n>=64&&n<=66){
+  const fruit=[['  4 4 ',' 4444 ',' 99999','9e9999',' 9999 ','  99  '],['   44  ','  4 4  ',' 4   4 ','999 999','9e9 9e9',' 9   9 '],['       4','      ff','f    fff',' ffffff ','  ffff  ']]
+  stamp(x-4,y+2+round(5*pulse),fruit[n-64])
+ }
+ if(n===67){const q=round(4*pulse);stamp(x+6+q,y-3,['4444','46664','46664','4444']);if(q===4)star(x+17,y-3)}
+ if(n===68)for(let d of [-1,1])for(let j=0;j<4;j++)dot(x+d*(2+j),y-3-j,9)
+ if(n===69)for(let j=0;j<12;j++)for(let k=-14;k<=14;k++)dot(x+k,y+4+j,j===0?7:((k+j+16)%6<3?5:13))
+ if(n===70)for(let k=-14;k<=14;k++)for(let j=0;j<6;j++)dot(x+k,14+j+round((k+14)**2/100),j===0?7:Math.floor((k+14)/7)%2?9:15)
+ if(n===71)bubble(b,phase,'question')
+ if(n===72)stamp(x+6,y+5-round(3*pulse),[' 99999999999 ','9eeeeeeeeee9',' 99999999999 ','       9e9','       999','       9e9'])
+ if(n===73){heart(x+14,y-13-8*pulse,true);star(x-13,y-10+5*c)}
  if(n===13)heart(x+14,y-15-pulse*5)
  if(n===17||n===19)stamp((n===17?32+21*s:32-20*c)-2,(n===17?20+9*c:19-11*Math.abs(s))-2,[' 666 ','67766','67666','66696',' 666 '])
  if(n===21)star(x+21,y-12-6*Math.abs(s))
@@ -267,7 +294,7 @@ function png(frames,scale=1,cols=frames.length){
  }
  return Buffer.concat([buf([137,80,78,71,13,10,26,10]),block('IHDR',buf([...be(w),...be(h),8,3,0,0,0])),block('PLTE',Buffer.concat(colors)),block('tRNS',buf([0])),block('IDAT',zlib.deflateSync(scan)),block('IEND',buf([]))])
 }
-module.exports={draw,colors,bubble}
+module.exports={draw,colors,bubble,sticker}
 if(require.main!==module)return
 const master=JSON.parse(fs.readFileSync('manifest.json','utf8')).slice(0,20)
 for(const [id,name,tr] of [

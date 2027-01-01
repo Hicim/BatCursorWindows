@@ -222,6 +222,11 @@ namespace YarasaCursor
                     _friends[old].NextGoal=_groupAge+5;
                 }
                 if(old<0)Note(NameOf(j)+" ♥ "+NameOf(i));
+                if(old!=j){s.TogetherSince[i]=DateTime.Today.Ticks/TimeSpan.TicksPerDay;s.LastParty[i]=0;}
+                if(old>=0&&old!=j)s.Separated[i]=DateTime.Today.Ticks/TimeSpan.TicksPerDay;
+                if(i==_gift&&old==j){
+                    s.Dress(i,1);Note(NameOf(j)+" → "+NameOf(i)+L.T(" · Kırmızı atkı hediye etti"," · Red scarf gift"));
+                }
                 s.Pair[i]=j;s.Pair[j]=i;
             }
         }
@@ -283,6 +288,7 @@ namespace YarasaCursor
                         }
                 }
             }else SocialOrder(g);
+            PairScene(g);
             _helper=_order[0];
             for(int girl=1;girl<=5;girl+=4)if(_settings.Ex[girl]>=0){
                 foreach(int who in _order)if(who!=girl&&who!=_settings.Ex[girl]&&who!=Mate(girl)){_helper=who;break;}
@@ -379,7 +385,7 @@ namespace YarasaCursor
                 if(mate>=0){
                     Point other=_places[_rank[mate]];
                     double closeness=Math.Min(1,t/1.2)*Math.Min(1,(_duration-_sceneTime)/1.3);
-                    pos.X+=(other.X-pos.X)*.29*closeness;
+                    pos.X+=((other.X-pos.X)*.5+Math.Sign(pos.X-other.X)*_settings.Size*.21875)*closeness;
                     flip=k>_rank[mate];
                 }
                 if(t<1.32)id="14_stretch";
@@ -409,6 +415,15 @@ namespace YarasaCursor
                 double active=EasePhase(local/.65)*EasePhase((3-local)/.65);
                 pos+=_arrivalVelocity[i]*(t*Math.Exp(-4*t));
                 t=Math.Max(0,local)%1.5;
+                int partner=Mate(i);
+                if(partner>=0&&_season==5){
+                    Point other=_places[_rank[partner]];
+                    var middle=pos+(other-pos)*.5;
+                    var place=middle+new Vector((Girl(i)?1:-1)*_settings.Size*.21875,0);
+                    pos=Glide(pos,place,Math.Min(_sceneTime,_duration-_sceneTime)/2,0);
+                    flip=Girl(i);
+                    active=0;
+                }
                 pos.Y-=active*Math.Pow(Math.Sin(Math.PI*t/1.5),2)*(_season==5?6:22);
                 double bob=Math.Sin(_sceneTime*1.7+k);
                 pos=Inside(pos.X,pos.Y+bob*6*EasePhase(_sceneTime)*EasePhase((_duration-_sceneTime)));
@@ -425,6 +440,14 @@ namespace YarasaCursor
                 }
                 if(_settings.Drama&&_game==Game.Hearts&&k>=4&&_betrayed<0&&Mate(_settings.Crush[i])>=0)
                     id=_sceneTime-_travel>2.6?"52_sulk":"44_blush";
+            }
+            if(_settings.Romance&&_game==Game.Hearts&&_betrayed>=0&&_sceneTime-_travel>4.4){
+                int listener=_order[4]==_betrayed?_order[5]:_order[4];
+                if(i==listener){
+                    pos=Glide(pos,Inside(_places[_rank[_betrayed]].X-_settings.Size*.65,_places[_rank[_betrayed]].Y+18),(_sceneTime-_travel-4.4)/2.4,15);
+                    id=_sceneTime-_travel<6.8?"03_run":"21_greet";
+                }
+                if(i==_betrayed&&_sceneTime-_travel>=6.8)id="15_talk";
             }
             id=Clip(i,id);
         }
@@ -449,6 +472,7 @@ namespace YarasaCursor
         }
         internal void ResetMotion()
         {
+            EndVisit();_pulseEnd=_chaseEnd=0;_moment=0;
             RenderClock(false);_tickTimer.Stop();
             _tapTimer.Stop();_tapCount=0;
             CloseGroup();EndEffect();ClearNight();

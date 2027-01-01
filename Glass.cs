@@ -12,7 +12,7 @@ namespace YarasaCursor {
   private Border _rail;
   private Grid _layout;
   private System.Windows.Controls.Primitives.UniformGrid _nav;
-  private readonly TextBlock[] _glyphs=new TextBlock[7];
+  private readonly TextBlock[] _glyphs=new TextBlock[9];
   private Brush _rim,_active,_iconSelected,_iconEdge;
   private bool? _glassTheme;
   private TextBlock _heroName;
@@ -59,11 +59,11 @@ _statusPill.BorderThickness=new Thickness(0);
     Grid.SetRow(_rail,compact?0:1);Grid.SetColumn(_rail,compact?1:0);
     _rail.Margin=compact?new Thickness(0,0,0,12):new Thickness(0,0,14,0);
     _rail.VerticalAlignment=compact?VerticalAlignment.Stretch:VerticalAlignment.Top;
-    _rail.Height=compact?double.NaN:7*76+4;
-    _nav.Rows=compact?1:7;_nav.Columns=compact?7:1;
-    for(int i=0;i<7;i++){
+    _rail.Height=compact?double.NaN:9*60+4;
+    _nav.Rows=compact?1:9;_nav.Columns=compact?9:1;
+    for(int i=0;i<9;i++){
       _glyphs[i].Visibility=compact?Visibility.Collapsed:Visibility.Visible;
-      _tabs[i].Height=compact?34:72;
+      _tabs[i].Height=compact?34:56;
     }
   }
   private void MountGlass(Grid main,Grid root){
@@ -90,7 +90,7 @@ private void MoveIndicator(bool animate){
     if(_nav.ActualWidth<=0||_nav.ActualHeight<=0)return;
     double w=_nav.ActualWidth/_nav.Columns,h=_nav.ActualHeight/_nav.Rows;
     bool row=_nav.Rows==1;
-    _indicator.Width=w;_indicator.Height=Math.Min(h,row?34:72);
+    _indicator.Width=w;_indicator.Height=Math.Min(h,row?34:56);
     int slot=_nav.Children.IndexOf(_tabs[_page]);
     double x=row?w*slot:0,y=(row?0:h*slot)+(h-_indicator.Height)/2;
     var t=(TranslateTransform)_indicator.RenderTransform;

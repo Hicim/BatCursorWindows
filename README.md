@@ -8,11 +8,11 @@
 
 ## Gece ve arkadaşları
 
-**Bat Life 2.0.2** · 62 animasyon. Hareket menüsünde pencereye tutunmayı açıp bir pencereyi başlık çubuğundan sürükle. Grup menüsünde Kelebek kovalamaca veya Mevsimsel hareketler seçeneğini dene.
+**Bat Life 2.0.6** · 62 animasyon. Hareket menüsünde pencereye tutunmayı açıp bir pencereyi başlık çubuğundan sürükle. Grup menüsünde Kelebek kovalamaca veya Mevsimsel hareketler seçeneğini dene.
 
 **Sistem → Canlı FPS sayacını göster** seçeneğiyle güncelleme hızını, FPS hedefini ve saniyedeki poz değişimini takip edebilirsin. Hareketsizken güç tasarrufu için hız düşer.
 
-Pembe veya Leylak’ı seçerek Görünüm → Gardırop · Kırmızı atkı seçeneğini her biri için ayrı açabilirsin.
+Gardırop sekmesinde Pembe ve Leylak için aksesuar seç. Etkileşim sekmesinde yeni tepkileri dene. Takipçinin başını tıklamadan sağa sola okşa.
 
 Gece imlecini takip eder. Fareyi dinlendirdiğinde Pembe, Mavi, Nane, Tarçın ve Leylak da gelir. Altısı birlikte kelebek kovalar, top oynar veya bir pencereye baş aşağı asılıp uyur. Fareyi oynattığında arkadaşlar ayrılır.
 
@@ -50,7 +50,7 @@ Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm v
 
 ## English
 
-Select Pembe or Leylak to toggle the red scarf individually under Appearance.
+Use Wardrobe to customize Pembe and Leylak. Preview reactions under Interact. Stroke the head without clicking.
 
 In System, enable the live counter to see updates per second, target FPS and pose changes per second. Idle animations save power by updating less often. Six pixel bats share your Windows desktop. Choose your follower, rename friends, adjust speed and try group activities. The bats can pause automatically during games.
 

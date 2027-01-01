@@ -43,7 +43,7 @@ namespace YarasaCursor
         public int Fps=30;
         public bool ShowFps=true;
         public int[] Pair={-1,-1,-1,-1,-1,-1},Ex={-1,-1,-1,-1,-1,-1},Cool=new int[6];
-        public void ClearPairs(){for(int i=0;i<6;i++){Pair[i]=Ex[i]=-1;Cool[i]=0;}}
+        public void ClearPairs(){TogetherSince=new long[6];LastParty=new long[6];Separated=new long[6];for(int i=0;i<6;i++){Pair[i]=Ex[i]=-1;Cool[i]=0;}}
         public bool PanelMotion = true;
         public bool ShowShadow = true;
         public bool NightCorners = true;
@@ -145,9 +145,15 @@ namespace YarasaCursor
             return unchecked((int)0xff000000)|c;
         }
 
+        static readonly int[] Blue={0x212975,0x356de9,0x97ddff},Gold={0x9b4920,0xffa727,0xffea89},
+            Accessory={0x8c1938,0xe61c48,0xffddd5,0x19996e,0xff88c1,0xffdb54,0x912458};
+        void PaintMask(int[] pixels,int slot,int[] palette){
+            foreach(ushort e in ScarfMasks.Get(ScarfClip+slot*100,ScarfIndex))
+                pixels[e&4095]=unchecked((int)0xff000000)|palette[e>>12];
+        }
         internal int ScarfClip,ScarfIndex;
         private static readonly int[] Reds={unchecked((int)0xff8e1532),unchecked((int)0xffe51d39),unchecked((int)0xffff6061)};
-        public void Draw(Image image,int model=0,bool scarf=false)
+        public void Draw(Image image,int model=0,int scarf=0)
         {
             if (ReferenceEquals(image.Tag, this)) return;
             WriteableBitmap surface = image.Source as WriteableBitmap;
@@ -167,9 +173,11 @@ namespace YarasaCursor
                     pixels[i]=model<2?color:Tint(color,model);
                 }
             }
-            if(scarf && PetController.Girl(model) && ScarfClip>0 && Width==64 && Height==64 && _indices!=null){
-                foreach(ushort entry in ScarfMasks.Get(ScarfClip,ScarfIndex))
-                    pixels[entry&4095]=Reds[entry>>12];
+            if(scarf!=0 && PetController.Girl(model) && ScarfClip>0 && Width==64 && Height==64 && _indices!=null){
+                int color=scarf&3,hat=(scarf>>2)&3;
+                if(color!=0)PaintMask(pixels,0,color==1?Reds:color==2?Blue:Gold);
+                if(hat!=0)PaintMask(pixels,hat,Accessory);
+                if((scarf&16)!=0)PaintMask(pixels,4,Accessory);
             }
             surface.WritePixels(new Int32Rect(0, 0, Width, Height), pixels, Width * 4, 0);
             image.Tag = this;
@@ -881,7 +889,7 @@ namespace YarasaCursor
         private void SetGamePaused(bool pause)
         {
             if (pause == _gamePaused) return;
-            _gamePaused = pause;
+            _gamePaused = pause;if(pause)EndVisit();
             if (pause)
             {
                 CloseGroup();
@@ -991,7 +999,7 @@ namespace YarasaCursor
 
         public void TriggerManualAnim(string id)
         {
-            _manualLockAnim = id;
+            _pulseEnd=_chaseEnd=0;_response=null;_moment=0;_manualLockAnim = id;
             _spinFollowSec = 0;
             _tapCount = 0;
             if (_tapTimer != null) _tapTimer.Stop();
@@ -1265,7 +1273,7 @@ namespace YarasaCursor
         private void StartGroup()
         {
             // Keep the original window and its actual position throughout the handoff.
-            _grip=IntPtr.Zero;_drop=0;
+            _petWin.CropAt(-1);EndVisit();_pulseEnd=_chaseEnd=0;_moment=0;_grip=IntPtr.Zero;_drop=0;
             var screen=Forms.Screen.FromPoint(new Drawing.Point(_groupCursor.X,_groupCursor.Y)).WorkingArea;
             _range=new Rect(ToDip(screen.Left,screen.Top),ToDip(screen.Right,screen.Bottom));
             double largest=_settings.Size;
@@ -1497,7 +1505,7 @@ namespace YarasaCursor
         {
             Native.POINT p;
             if(!_settings.PetVisible||!Native.GetCursorPos(out p)){
-                _groupIdleSince=now;CloseGroup();return false;
+                EndVisit();_groupIdleSince=now;CloseGroup();return false;
             }
             if(_isDragging||_isFalling||_menuOpen||
                 (_ctrlWin!=null&&_ctrlWin.AdjustingPlayRadius)||
@@ -1524,6 +1532,7 @@ namespace YarasaCursor
         }
 
         private double _wingTime;
+        internal double WingTime {get{return _wingTime;}}
         private long _nextWingPaint;
         internal SpriteFrame WingPreview(int model){
             AnimData data=GetAnim(Clip(model,"10_both_paws"));
@@ -1546,6 +1555,14 @@ namespace YarasaCursor
             AnimData data = GetAnim(id);
             if (data == null) return;
             var sample=data.Sample(time);
+            if(_friends!=null&&Together&&Mate(model)>=0){
+                if(_game==Game.Nap&&id.EndsWith("51_embrace"))sample=Moments.Frame(model,69,time,_settings.UseSticker);
+                if(_game==Game.Season&&_season==5&&_sceneTime>2&&_sceneTime<_duration-2)sample=Moments.Frame(model,70,_sceneTime,_settings.UseSticker);
+                if(_game==Game.Hearts&&_sceneTime>=_travel){
+                    if(_party>=0&&(model==_party||model==Mate(_party)))sample=Moments.Frame(model,73,_sceneTime,_settings.UseSticker);
+                    else if(!Girl(model)&&_sceneTime-_travel<1.6&&_gift==Mate(model))sample=Moments.Frame(model,72,_sceneTime,_settings.UseSticker);
+                }
+            }
             if(model==MainBat)Meter(sample,model,false);
             window.DrawGroup(id,sample,flip,model,_groupAge);
             window.SetPosition(pos.X, pos.Y);
@@ -1664,8 +1681,10 @@ namespace YarasaCursor
             // 2) Update floating desktop pet
             if (_petWin != null && _settings.PetVisible)
             {
+                if(_friends==null)PartnerCall(now,false);
+                _peekLine=-1;
                 if(_isDragging)SampleDrag();
-                else if(!WindowRide(now,dtSec)&&!Special(now))UpdatePetPhysics(dtSec,dtMs);
+                else if(!WindowRide(now,dtSec)&&!Respond(now,dtSec)&&!Special(now))UpdatePetPhysics(dtSec,dtMs);
                 AnimData aData = GetAnim(Clip(MainBat,_currentAnim));
                 if (aData != null && aData.Frames.Count > 0)
                 {
@@ -1702,9 +1721,10 @@ namespace YarasaCursor
                     bool reverse=Girl(MainBat)&&(_currentAnim=="02_walk"||_currentAnim=="03_run");
                     bool mirror=_settings.FlipDirection&&(_facingRight^reverse)&&_currentAnim!=HangingSleep;
                     bool resting=_currentAnim=="01_idle"||_currentAnim=="04_sit"||_currentAnim=="06_sleep"||_currentAnim==HangingSleep;
-                    Meter(aData.Frames[_frameIndex],MainBat,false);
+                    var drawn=_moment>0&&now<_pulseEnd&&!_isDragging&&_currentAnim==_response?Moments.Frame(MainBat,_moment,now*.001,_settings.UseSticker):aData.Frames[_frameIndex];
+                    Meter(drawn,MainBat,false);
                     if(!resting||now-_lastRestPaint>=30||_frameIndex==0){
-                        _petWin.SetFrame(aData.Frames[_frameIndex],mirror,MainBat);
+                        _petWin.SetFrame(drawn,mirror,MainBat);
                         _lastRestPaint=now;
                     }
                 }
@@ -1729,6 +1749,7 @@ namespace YarasaCursor
                     _petWin.SetRuntimeOpacity(_currentOpacity);
                 }
                 _petWin.Stars(_settings.TrailStars&&_isFollowingMove&&!Exploring,now,_facingRight);
+                _petWin.CropAt(_peekLine);
                 _petWin.SetPosition(_petX, _petY);
             }
             UpdatePlayCircle();
@@ -2027,7 +2048,7 @@ namespace YarasaCursor
             {
                 if(_settings.Living&&_idleSeconds>=34&&_idleSeconds<41){
                     SetPetAnim("59_dream");
-                }else if (_idleSeconds >= 28||(_settings.Living&&_settings.Energy[MainBat]<18&&_idleSeconds>4))
+                }else if (_idleSeconds >= (DateTime.Now.Hour>=20||DateTime.Now.Hour<6?46:20)||(_settings.Living&&_settings.Energy[MainBat]<18&&_idleSeconds>4))
                 {
                     SetPetAnim("06_sleep");
                 }
@@ -2220,7 +2241,16 @@ namespace YarasaCursor
                 }else{
                     double wait=t-_approach-_walk;
                     pos=_ledgeB;
-                    clip=_peek&&wait<3?"58_peek":Reactions[(_reaction+(int)(wait/2.5))%Reactions.Length];
+                    clip=(_peek||_hasWindow)&&wait<3?"58_peek":Reactions[(_reaction+(int)(wait/2.5))%Reactions.Length];
+                    if(_hasWindow&&wait<3){
+                        double edge=ToDip(_observed.Left,_observed.Top).Y;
+                        if(edge>SystemParameters.VirtualScreenTop+_settings.Size*.4){
+                            double dip=Math.Pow(Math.Sin(wait*Math.PI/3),2);
+                            pos.Y+=(edge-pos.Y+_settings.Size*.035)*dip;
+                            _peekLine=Math.Max(0,Math.Min(_settings.Size,edge-pos.Y+_settings.Size*.5));
+                            clip="35_watch";
+                        }
+                    }
                     if(_hasWindow&&wait>=5){
                         Point top=ToDip(_observed.Left,_observed.Top);
                         var perch=new Point(pos.X,Math.Max(top.Y+_settings.Size*.29,SystemParameters.VirtualScreenTop+_settings.Size*.45));
@@ -2273,7 +2303,8 @@ namespace YarasaCursor
         public void OnPetMouseDown(MouseButtonEventArgs e)
         {
             if (e.ChangedButton != MouseButton.Left) return;
-            // Double-click no longer opens the control panel; right-click menu handles that.
+            // Direct manipulation takes priority over timed reactions.
+            _heldAt=_sw.ElapsedMilliseconds;_caught=_chaseEnd>_heldAt;_chaseEnd=_pulseEnd=0;_response=null;_moment=0;
             _isDragging = true;
             _dragMoved = false;
             _isFalling = false;
@@ -2299,6 +2330,7 @@ namespace YarasaCursor
             Native.POINT mp;
             if(!Native.GetCursorPos(out mp))return;
             Point dip=ToDip(mp.X,mp.Y);
+            if(_sw.ElapsedMilliseconds-_heldAt>2400)SetPetAnim("10_both_paws");
             double dx=dip.X-_dragStartX,dy=dip.Y-_dragStartY;
             if(!_dragMoved && dx*dx+dy*dy>25)
             {
@@ -2325,7 +2357,13 @@ namespace YarasaCursor
 
             if (!_dragMoved)
             {
-                // Count single / double / triple taps cleanly
+                if(_caught){_caught=false;React(73,"60_win",2000);return;}
+                if(_sw.ElapsedMilliseconds-_heldAt>2400){SetPetAnim(_manualLockAnim??"01_idle",true);return;}
+                if(_currentAnim=="06_sleep"||_currentAnim==HangingSleep||_currentAnim=="59_dream"){
+                    if(_heldAt-_wakeAt<1300&&_wakeAt>0){_wakeAt=0;EnableAutoMode();React(68,"52_sulk",2200);}
+                    else _wakeAt=_heldAt;
+                    return;
+                }
                 _tapCount++;
                 if (_tapCount >= 3)
                 {
@@ -2387,13 +2425,16 @@ namespace YarasaCursor
 
             if (count == 2)
             {
-                // Double-click -> Purr and turn animation!
+                if(_manualLockAnim==null&&!_isRoaming){React(63,"13_purr_and_turn",2200);return;}
                 _spinFollowSec = 0;
                 SetPetAnim("13_purr_and_turn", true, Playing ? _playAction : (_manualLockAnim ?? "01_idle"));
             }
             else
             {
-                // Single-click -> playful reaction cycle
+                // A tap greets the user or responds to low energy.
+                if(_manualLockAnim==null&&!_isRoaming){
+                    React(0,_settings.Energy[MainBat]<24?"14_stretch":_rng.Next(2)==0?"21_greet":"44_blush",1200);return;
+                }
                 _spinFollowSec = 0;
                 string react = _clickReactions[_clickCycleIdx % _clickReactions.Length];
                 _clickCycleIdx++;
@@ -2460,6 +2501,10 @@ namespace YarasaCursor
                 if (ContinuousRoam) EnableAutoMode();
                 else BeginRoam(double.PositiveInfinity);
             }));
+            entries.Add(MakeMenuItem("feedBerry",L.T("Çilek ver","Feed strawberry"),delegate{Interact(64);}));
+            entries.Add(MakeMenuItem("feedCherry",L.T("Kiraz ver","Feed cherries"),delegate{Interact(65);}));
+            entries.Add(MakeMenuItem("feedBanana",L.T("Muz ver","Feed banana"),delegate{Interact(66);}));
+            entries.Add(MakeMenuItem("catch",L.T("Yakalamaca","Chase"),delegate{Interact(74);}));
             entries.Add(MakeMenuItem("sit", L.T("Otur", "Sit"), delegate { TriggerManualAnim("04_sit"); }));
             entries.Add(MakeMenuItem("sleep", L.T("Uyu", "Sleep"), delegate { TriggerManualAnim("06_sleep"); }));
             entries.Add(MakeMenuItem("hang", L.T("Baş Aşağı Uyu", "Sleep upside down"), delegate { TriggerManualAnim(HangingSleep); }));
@@ -2627,7 +2672,7 @@ namespace YarasaCursor
             }
             else
             {
-                if (_petWin.IsVisible) _petWin.Hide();
+                EndVisit();if (_petWin.IsVisible) _petWin.Hide();
             }
             UpdateStatusLabel();
         }
@@ -2730,7 +2775,7 @@ namespace YarasaCursor
         public void ExitApp()
         {
             if (_isExiting) return;
-            _isExiting = true;
+            _isExiting = true;EndVisit();
             ClearNight();
             SaveSettings();
             UninstallMouseHook();
@@ -2808,7 +2853,7 @@ namespace YarasaCursor
                     ((Grid)Content).Children.Add(_previous);
                 }
                 _previous.Tag=null;
-                ((SpriteFrame)_img.Tag).Draw(_previous,model,_ctrl.Settings.HasScarf(model));
+                ((SpriteFrame)_img.Tag).Draw(_previous,model,_ctrl.Settings.Look(model));
                 _previous.RenderTransform=new ScaleTransform(_flip.ScaleX,1);
                 _previous.Opacity=0;
                 _previous.BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(1,0,TimeSpan.FromMilliseconds(130)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
@@ -2920,11 +2965,18 @@ namespace YarasaCursor
             _img.Source=bitmap; Topmost=top;
             Title=L.T("Yarasa Animasyonu", "Bat animation");
         }
+        private RectangleGeometry _crop;
+        internal void CropAt(double line){
+            if(line<0){if(_img.Clip!=null)_img.Clip=null;return;}
+            if(_crop==null)_crop=new RectangleGeometry();
+            _crop.Rect=new Rect(0,0,_size,line);
+            if(_img.Clip!=_crop)_img.Clip=_crop;
+        }
         private int _shownModel=-1;
-        private bool _shownScarf;
+        private int _shownScarf;
         public void SetFrame(SpriteFrame frame, bool flipX,int model=0)
         {
-            bool scarf=_ctrl.Settings.HasScarf(model);
+            int scarf=_ctrl.Settings.Look(model);
             if(_shownModel!=model||_shownScarf!=scarf){_shownScarf=scarf;_img.Tag=null;_shownModel=model;}
             frame.Draw(_img,model,scarf);
             double direction = flipX ? -1 : 1;
@@ -3078,7 +3130,7 @@ namespace YarasaCursor
         internal bool PreviewOpen {get{return _page==6;}}
         internal void ShowWings(){
             if(PreviewOpen)return;
-            var still=_ctrl.WingPreview(Model);
+            var still=_page==8?Moments.Frame(Model,_momentDemo,_ctrl.WingTime,_ctrl.Settings.UseSticker):_ctrl.WingPreview(Model);
             if(still!=null)SetPreviewFrame(still);
         }
         private SolidColorBrush _bgPill = BrushFromHex("#2E2A3C");
@@ -3173,8 +3225,8 @@ namespace YarasaCursor
         private CheckBox _chkFollow, _chkAuto, _chkFreeRoam, _chkScrollRoll, _chkSleepFade, _chkFlip, _chkTop, _chkClickThrough, _chkShadow, _chkStartup;
         private bool _updatingUI = false;
 
-        private readonly StackPanel[] _pages=new StackPanel[7];
-        private readonly Button[] _tabs=new Button[7], _faces=new Button[6];
+        private readonly StackPanel[] _pages=new StackPanel[9];
+        private readonly Button[] _tabs=new Button[9], _faces=new Button[6];
         private readonly Image[] _icons=new Image[6];
         private string[] _names { get {return _ctrl.Settings.Names;} }
         private readonly string[] _traits={L.T("Öncü", "Leader"),L.T("Sosyal", "Social"),L.T("Hızlı", "Fast"),L.T("Sakin", "Calm"),L.T("Meraklı", "Curious"),L.T("Uykucu", "Sleepy")};
@@ -3213,6 +3265,7 @@ namespace YarasaCursor
         private int _skyW,_skyH,_skyId=-1;
         private void SelectPage(int page)
         {
+            if(page==7&&!PetController.Girl(Model)){_ctrl.PreviewModel=1;_previewImg.Tag=null;}
             int previous=_page;
             _page=page;if(previous!=page){_ctrl.ResetMeter();SetRates("—","—");}
             for(int i=0;i<_pages.Length;i++){
@@ -3231,11 +3284,13 @@ namespace YarasaCursor
                 _tabs[i].BorderBrush=i==page?_iconSelected:_iconEdge;
                 _tabs[i].Foreground=i==page?_fgText:_fgMuted;
             }
-            if(previous!=page && (previous==6||PreviewOpen)){
+            if(previous!=page && (previous>=6||page>=6)){
                 ((Panel)_roster.Parent).Children.Remove(_roster);
-                (PreviewOpen?_pages[6]:_stageControls).Children.Insert(0,_roster);
-                _lower.Visibility=PreviewOpen?Visibility.Collapsed:Visibility.Visible;
-                _stageBorder.Margin=new Thickness(0,0,0,PreviewOpen?0:10);
+                (page>=6?_pages[page]:_stageControls).Children.Insert(0,_roster);
+                for(int k=0;k<6;k++)_faces[k].Visibility=page==7&&!PetController.Girl(k)?Visibility.Collapsed:Visibility.Visible;
+                _roster.Columns=page==7?2:6;
+                _lower.Visibility=page>=6?Visibility.Collapsed:Visibility.Visible;
+                _stageBorder.Margin=new Thickness(0,0,0,page>=6?0:10);
                 FitLandscape();
                 HighlightActiveAnim();
             }
@@ -3641,9 +3696,9 @@ namespace YarasaCursor
             sv.VerticalScrollBarVisibility = ScrollBarVisibility.Auto;
             _settingsView=sv;
             var settingsDock=new DockPanel();
-            var nav=_nav=new UniformGrid{Rows=7,Columns=1};
-            string[] symbols={"\uE790","\uE962","\uE716","\uE713","\uE77B","\uE946","\uE768"};
-            var labels=new[]{L.T("Görünüm", "Appearance"),L.T("Hareket", "Motion"),L.T("Grup", "Group"),L.T("Sistem", "System"),L.T("Ekip", "Team"),L.T("Bilgi", "About"),L.T("Animasyonlar","Animations")};
+            var nav=_nav=new UniformGrid{Rows=9,Columns=1};
+            string[] symbols={"\uE790","\uE962","\uE716","\uE713","\uE77B","\uE946","\uE768","\uE7E6","\uEB51"};
+            var labels=new[]{L.T("Görünüm", "Appearance"),L.T("Hareket", "Motion"),L.T("Grup", "Group"),L.T("Sistem", "System"),L.T("Ekip", "Team"),L.T("Bilgi", "About"),L.T("Animasyonlar","Animations"),L.T("Gardırop","Wardrobe"),L.T("Etkileşim","Interact")};
             var pages=new Grid();
             for(int i=0;i<labels.Length;i++){
                 int page=i;
@@ -3658,7 +3713,7 @@ namespace YarasaCursor
                 pages.Children.Add(_pages[i]);
             }
             _pages[6].Children.Add(wrap);
-            foreach(int index in new[]{0,1,2,4,3,5,6})nav.Children.Add(_tabs[index]);
+            foreach(int index in new[]{0,1,2,4,3,5,6,7,8})nav.Children.Add(_tabs[index]);
             MountGlass(main,root);
             _divider=new Border{Height=0};
             DockPanel.SetDock(_divider,Dock.Top);settingsDock.Children.Add(_divider);
@@ -4162,7 +4217,7 @@ namespace YarasaCursor
         public void SetPreviewFrame(SpriteFrame frame)
         {
             if(_lastModel!=Model){ _previewImg.Tag=null; _lastModel=Model; }
-            frame.Draw(_previewImg,Model,_ctrl.Settings.HasScarf(Model));
+            frame.Draw(_previewImg,Model,_ctrl.Settings.Look(Model));
             _floorShadow.Visibility = PreviewOpen && PreviewId.EndsWith(PetController.HangingSleep)
                 ? Visibility.Hidden : Visibility.Visible;
         }
@@ -4182,7 +4237,7 @@ namespace YarasaCursor
             ShowWings();
             for(int i=0;i<6;i++){
                 SpriteFrame portrait=_ctrl.Portrait(i==1||i==5);
-                if(portrait!=null)portrait.Draw(_icons[i],i,_ctrl.Settings.HasScarf(i));
+                if(portrait!=null)portrait.Draw(_icons[i],i,_ctrl.Settings.Look(i));
                 _faces[i].Background=i==Model?_indicator.Background:Brushes.Transparent;
                 _faces[i].Foreground=_fgText;
                 _faces[i].BorderBrush=i==Model?_iconSelected:_iconEdge;
