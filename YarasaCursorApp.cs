@@ -1523,9 +1523,11 @@ namespace YarasaCursor
             return Together;
         }
 
-        internal SpriteFrame IdlePortrait(int model){
-            AnimData data=GetAnim(Clip(model,"01_idle"));
-            return data==null?null:data.Frames[0];
+        private double _wingTime;
+        private long _nextWingPaint;
+        internal SpriteFrame WingPreview(int model){
+            AnimData data=GetAnim(Clip(model,"10_both_paws"));
+            return data==null?null:data.Sample(_wingTime);
         }
         public SpriteFrame Portrait(bool pink)
         {
@@ -1641,6 +1643,15 @@ namespace YarasaCursor
                         Meter(pData.Frames[_previewFrameIndex],PreviewModel,true);
                         _ctrlWin.SetPreviewFrame(pData.Frames[_previewFrameIndex]);
                     }
+                }
+            }
+
+            else if(_ctrlWin!=null && _ctrlWin.IsVisible && _ctrlWin.WindowState!=WindowState.Minimized){
+                // Reuse the pet clock without forcing high-frequency rendering on settings pages.
+                _wingTime+=dtSec*_settings.AnimationSpeed/100.0;
+                if(now>=_nextWingPaint){
+                    _nextWingPaint=now+32;
+                    _ctrlWin.ShowWings();
                 }
             }
 
@@ -3065,9 +3076,9 @@ namespace YarasaCursor
             _ctrl.SaveSettings();SelectPage(0);
         }
         internal bool PreviewOpen {get{return _page==6;}}
-        private void ShowStill(){
+        internal void ShowWings(){
             if(PreviewOpen)return;
-            var still=_ctrl.IdlePortrait(Model);
+            var still=_ctrl.WingPreview(Model);
             if(still!=null)SetPreviewFrame(still);
         }
         private SolidColorBrush _bgPill = BrushFromHex("#2E2A3C");
@@ -4168,7 +4179,7 @@ namespace YarasaCursor
         public void HighlightActiveAnim()
         {
             RefreshTeam();
-            ShowStill();
+            ShowWings();
             for(int i=0;i<6;i++){
                 SpriteFrame portrait=_ctrl.Portrait(i==1||i==5);
                 if(portrait!=null)portrait.Draw(_icons[i],i,_ctrl.Settings.HasScarf(i));
@@ -4248,7 +4259,7 @@ namespace YarasaCursor
             _chkStartup.IsChecked = s.RunAtStartup;
 
             FitLandscape();
-            ShowStill();
+            ShowWings();
             HighlightActiveAnim();
             _ctrl.UpdateStatusLabel();
             _updatingUI = false;
