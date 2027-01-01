@@ -1,4 +1,10 @@
-﻿# Sürüm geçmişi / Changelog
+# Sürüm geçmişi / Changelog
+
+## 2.0.7
+
+Baş okşama sırasında takip kısa süre durur. İmleç başın kenarından biraz taşsa da hareket algılanır. Yakalamacada kaçış hızı mesafeye göre 2–3 katına çıkar. Normal takip hızınız korunur.
+
+Following pauses briefly for head strokes, with extra room at the edges. Chase escape speed scales from 2× to 3× based on distance. Normal follow speed is unchanged.
 
 ## 2.0.6 · Etkileşim / Interact
 

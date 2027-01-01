@@ -72,25 +72,68 @@ public partial class PetController {
         _petX=Math.Max(a.X+pad,Math.Min(b.X-pad,_petX+delta.X*amount));
         _petY=Math.Max(a.Y+pad,Math.Min(b.Y-pad,_petY+delta.Y*amount));
     }
+    Point _lastPetPoint;
+    double _strokeAnchor;
+    long _strokeTime;
     bool Gesture(Point p,long now){
         Vector d=p-new Point(_petX,_petY);
-        bool head=Math.Abs(d.X)<_settings.Size*.24&&d.Y>=-_settings.Size*.29&&d.Y<=_settings.Size*.04;
-        if(head&&!_insideHead){_headUntil=now+500;_turnX=p.X;_direction=_strokes=_turns=0;}
-        _insideHead=head;
-        if(_lastTurn==0||now-_lastTurn>850){_lastTurn=now;_direction=_turns=_strokes=0;_turnX=p.X;return head;}
-        if(!head)_strokes=0;
-        double dx=p.X-_turnX;
-        if(Math.Abs(dx)<(head?Math.Max(3,_settings.Size*.07):34))return false;
-        _turnX=p.X;_lastTurn=now;
-        if(Math.Sign(dx)==_direction)return false;
-        _direction=Math.Sign(dx);
-        if(head){
-            _turns=0;
-            if(++_strokes>=3){_strokes=0;React(63,"13_purr_and_turn",2300);}
-            return true;
+        double size=_settings.Size;
+        // Acquire before the pointer reaches the face. Allow overshoot on the return stroke.
+        double reach=Math.Max(32,size*.47);
+        bool near=Math.Abs(d.X)<=reach && d.Y>=-Math.Max(24,size*.4) && d.Y<=Math.Max(12,size*.16);
+        bool contact=Math.Abs(d.X)<=Math.Max(16,size*.31)&&d.Y>=-Math.Max(15,size*.32)&&d.Y<=Math.Max(5,size*.08);
+        if(!near){_insideHead=false;_headUntil=0;_strokes=0;}
+        if(near&&_headUntil!=0&&now>_headUntil){
+            _insideHead=false;_strokes=0;
+            if((p-_lastPetPoint).Length<2)return false;
         }
+        _lastPetPoint=p;
+        if(near&&(_insideHead||contact)){
+            if(!_insideHead){
+                _insideHead=true;_strokeAnchor=p.X;_strokeTime=now;
+                _headUntil=now+1500;_direction=_turns=0;
+            }
+            if(now-_strokeTime>1000){_strokes=_direction=0;_strokeAnchor=p.X;_strokeTime=now;}
+            if(contact){
+                double dx=p.X-_strokeAnchor;
+                if(Math.Abs(dx)>=Math.Max(4,size*.065)){
+                    _strokeAnchor=p.X;_strokeTime=now;_headUntil=now+1500;
+                    if(_direction!=Math.Sign(dx)){
+                        _direction=Math.Sign(dx);
+                        if(++_strokes>=3){
+                            _strokes=0;_insideHead=false;React(63,"13_purr_and_turn",2300);
+                        }
+                    }
+                }
+            }else _strokeAnchor=p.X;
+            _lastTurn=0;return true;
+        }
+        if(_lastTurn==0||now-_lastTurn>850){_lastTurn=now;_direction=_turns=0;_turnX=p.X;return false;}
+        double wave=p.X-_turnX;
+        if(Math.Abs(wave)<34)return false;
+        _turnX=p.X;_lastTurn=now;
+        if(Math.Sign(wave)==_direction)return false;
+        _direction=Math.Sign(wave);
         if(++_turns>=5&&d.Length<350){_turns=0;React(0,"21_greet",1450);return true;}
         return false;
+    }
+    static double EscapeSpeed(double distance){
+        double pressure=Math.Max(0,Math.Min(1,(240-distance)/170));
+        return Math.Max(0,320-distance)*(2+pressure);
+    }
+    void Escape(Vector gap,double dt){
+        double step=EscapeSpeed(gap.Length)*Math.Min(.05,dt);
+        if(step<=0){SetPetAnim("01_idle");return;}
+        double x=_petX,y=_petY;
+        Push(gap,step);
+        // Turn along a wall instead of running in place.
+        if(Math.Abs(_petX-x)+Math.Abs(_petY-y)<step*.45){
+            Vector side=new Vector(-gap.Y,gap.X);
+            Push(side,step*.55);
+            if(Math.Abs(_petX-x)+Math.Abs(_petY-y)<step*.3)Push(-side,step*.55);
+        }
+        if(Math.Abs(_petX-x)>.5)_facingRight=(_petX>x)^Girl(MainBat);
+        SetPetAnim("03_run");
     }
     bool Respond(long now,double dt){
         Point mouse=ToDip(_groupCursor.X,_groupCursor.Y);
@@ -108,14 +151,19 @@ public partial class PetController {
         if(_response!=null){_response=null;_moment=0;SetPetAnim("01_idle");}
         Vector gap=new Point(_petX,_petY)-mouse;
         if(now<_chaseEnd){
-            if(gap.Length<_settings.Size*.27){_chaseEnd=0;React(73,"60_win",1900);}
-            else{Push(gap,Math.Min(330,Math.Max(0,320-gap.Length))*dt);SetPetAnim("03_run");}
+            if(gap.Length<_settings.Size*.27&&now>=_chaseEnd-14100){_chaseEnd=0;React(73,"60_win",1900);}
+            else Escape(gap.Length<.01?new Vector(1,-1):gap,dt);
             return true;
         }
         if(!_settings.SmartReactions||!_settings.FollowMouse||Exploring)return false;
         if(_currentAnim=="06_sleep"||_currentAnim==HangingSleep||_currentAnim=="59_dream")return false;
-        if(Gesture(mouse,now))return true;
-        if((_insideHead&&now<_headUntil)||now<_lastTurn+300&&_strokes>0)return true;
+        bool approaching=gap.Length<Math.Max(45,_settings.Size*.56)&&Vector.Multiply(motion,gap)>0;
+        if(Gesture(mouse,now)||approaching){
+            _isFollowingMove=false;_idleSeconds=0;
+            _lastMouseX=mouse.X;_lastMouseY=mouse.Y;
+            if(_currentAnim=="02_walk"||_currentAnim=="03_run")SetPetAnim("01_idle");
+            return true;
+        }
         if(_lastTurn>0&&now>_nextStartle&&motion.Length>Math.Max(16,dt*1450)&&gap.Length<150){
             bool flee=gap.Length<_settings.Size*.65;
             Push(flee?gap:motion,Math.Min(34,motion.Length*.45));
