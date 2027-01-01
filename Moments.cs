@@ -66,7 +66,7 @@ public partial class PetController {
     void Push(Vector delta,double amount){
         if(delta.Length<.01)return;
         delta.Normalize();
-        var area=System.Windows.Forms.Screen.FromPoint(new Drawing.Point(_groupCursor.X,_groupCursor.Y)).WorkingArea;
+        var area=_gameWindow.Desktop.IsEmpty?System.Windows.Forms.Screen.PrimaryScreen.WorkingArea:_gameWindow.Desktop;
         Point a=ToDip(area.Left,area.Top),b=ToDip(area.Right,area.Bottom);
         double pad=_settings.Size*.3;
         _petX=Math.Max(a.X+pad,Math.Min(b.X-pad,_petX+delta.X*amount));
@@ -217,11 +217,11 @@ public partial class PetController {
             _nextAmbient=now+45000;_visitAt=now+300000+_rng.Next(300000);
             _visitorId=mate;_host=MainBat;_arrival=now;
             _guest=new PetWindow(this,true);_guest.ApplyVisualSettings(_settings,mate);
-            _guestFrom=new Point(_petX-180,_petY-90);
+            _guestFrom=new Point(_petX+(_petX<_desktop.Left+210?180:-180),Math.Max(_desktop.Top+_settings.Size,_petY-90));
         }
         double t=(now-_arrival)*.001;
         if(now==_groupIdleSince||_queued>=0||t>=9||_host!=MainBat||mate!=_visitorId||!_settings.PartnerVisits){EndVisit();return;}
-        var target=new Point(_petX+_settings.Size*.56,_petY);
+        var target=new Point(_petX+(_petX+_settings.Size*1.06>_desktop.Right?-1:1)*_settings.Size*.56,_petY);
         Point pos=Glide(_guestFrom,target,Math.Min(t,9-t)/1.8,24);
         bool near=t>1.8&&t<7.2;
         GroupFrame(_guest,Clip(mate,near?"22_heart":"03_run"),pos,near,t,Math.Min(1,Math.Min(t,9-t)),mate);

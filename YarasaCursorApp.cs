@@ -464,6 +464,7 @@ namespace YarasaCursor
         [DllImport("dwmapi.dll")]
         private static extern int DwmGetWindowAttribute(IntPtr window,int attribute,out int value,int size);
 
+        internal Drawing.Rectangle Desktop;
         internal bool FrontBounds(out Drawing.Rectangle bounds)
         {
             var foreground=GetForegroundWindow();
@@ -492,6 +493,10 @@ namespace YarasaCursor
             if(kind=="Progman"||kind=="WorkerW"||kind=="Shell_TrayWnd"||
                kind=="Shell_SecondaryTrayWnd"||kind=="#32768"||kind=="Windows.UI.Core.CoreWindow")return false;
             bounds=Drawing.Rectangle.FromLTRB(r.Left,r.Top,r.Right,r.Bottom);
+            if(!Desktop.IsEmpty){
+                bounds=Drawing.Rectangle.Intersect(bounds,Desktop);
+                if(bounds.Width<180||bounds.Height<120)return false;
+            }
             return true;
         }
 
@@ -825,20 +830,19 @@ namespace YarasaCursor
 
 
             // Initialize starting position
-            double screenW = SystemParameters.WorkArea.Width;
-            double screenH = SystemParameters.WorkArea.Height;
-            if (_settings.PetX >= 0 && _settings.PetY >= 0 &&
-                _settings.PetX < screenW && _settings.PetY < screenH)
+            var home=SystemParameters.WorkArea;
+            double margin=_settings.Size*.5;
+            if (_settings.PetX>=home.Left+margin && _settings.PetX<=home.Right-margin &&
+                _settings.PetY>=home.Top+margin && _settings.PetY<=home.Bottom-margin)
             {
                 _petX = _settings.PetX;
                 _petY = _settings.PetY;
             }
             else
             {
-                _petX = screenW * 0.65;
-                _petY = screenH * 0.55;
+                _petX = home.Left+home.Width*.65;
+                _petY = home.Top+home.Height*.55;
             }
-
             Native.POINT mp;
             if (Native.GetCursorPos(out mp))
             {
@@ -1163,9 +1167,31 @@ namespace YarasaCursor
             else if (_playCircle != null && _playCircle.IsVisible) _playCircle.Hide();
         }
 
+        // Screen rectangles use device pixels. Physics and animation use WPF units.
+        private Drawing.Rectangle _monitorPixels;
+        private Rect _desktop = SystemParameters.WorkArea;
+        private long _screenCheck;
+        private void SyncScreen(Native.POINT cursor,long now)
+        {
+            if(now<_screenCheck && _monitorPixels.Contains(cursor.X,cursor.Y))return;
+            _screenCheck=now+1000;
+            var screen=Forms.Screen.FromPoint(new Drawing.Point(cursor.X,cursor.Y));
+            var work=screen.WorkingArea;
+            var next=new Rect(ToDip(work.Left,work.Top),ToDip(work.Right,work.Bottom));
+            bool changed=!_monitorPixels.IsEmpty && (_monitorPixels!=screen.Bounds || next!=_desktop);
+            _monitorPixels=screen.Bounds;
+            _gameWindow.Desktop=work;
+            _desktop=next;
+            if(!changed)return;
+            _groupIdleSince=now;
+            ReleaseMain();
+            StopSpecial();
+            if(_isRoaming)PickNextRoamWaypoint();
+        }
+
         private void PickNextRoamWaypoint()
         {
-            Rect wa = SystemParameters.WorkArea;
+            Rect wa = _desktop;
             double pad = Math.Max(60, _settings.Size * 0.7);
             double minX = wa.Left + pad;
             double maxX = Math.Max(minX + 40, wa.Right - pad);
@@ -1276,7 +1302,7 @@ namespace YarasaCursor
         {
             // Keep the original window and its actual position throughout the handoff.
             _petWin.CropAt(-1);EndVisit();_pulseEnd=_chaseEnd=0;_moment=0;_grip=IntPtr.Zero;_drop=0;
-            var screen=Forms.Screen.FromPoint(new Drawing.Point(_groupCursor.X,_groupCursor.Y)).WorkingArea;
+            var screen=_gameWindow.Desktop.IsEmpty?Forms.Screen.PrimaryScreen.WorkingArea:_gameWindow.Desktop;
             _range=new Rect(ToDip(screen.Left,screen.Top),ToDip(screen.Right,screen.Bottom));
             double largest=_settings.Size;
             double pad=Math.Min(largest*.5,Math.Min(_range.Width,_range.Height)*.25);
@@ -1508,6 +1534,13 @@ namespace YarasaCursor
             Native.POINT p;
             if(!_settings.PetVisible||!Native.GetCursorPos(out p)){
                 EndVisit();_groupIdleSince=now;CloseGroup();return false;
+            }
+            if(_settings.FollowMouse||_isDragging)SyncScreen(p,now);
+            else if(now>=_screenCheck||_monitorPixels.IsEmpty){
+                var src=PresentationSource.FromVisual(_petWin);
+                var pos=new Point(_petX,_petY);
+                if(src!=null&&src.CompositionTarget!=null)pos=src.CompositionTarget.TransformToDevice.Transform(pos);
+                SyncScreen(new Native.POINT{X=(int)pos.X,Y=(int)pos.Y},now);
             }
             if(_isDragging||_isFalling||_menuOpen||
                 (_ctrlWin!=null&&_ctrlWin.AdjustingPlayRadius)||
@@ -1966,7 +1999,11 @@ namespace YarasaCursor
 
                 // Start chasing only when mouse moves BEYOND stopRadius + hysteresis
                 // If user moves mouse TOWARD the bat (inside comfort zone), bat stays calmly in place!
-                if (distToMouse > startRadius) _isFollowingMove = true;
+                Rect vs = _desktop;
+                double pad=Math.Min(_settings.Size*.5,Math.Min(vs.Width,vs.Height)*.25);
+                vs.Inflate(-pad,-pad);
+                bool crossing=_petX<vs.Left-3 || _petX>vs.Right+3 || _petY<vs.Top-3 || _petY>vs.Bottom+3;
+                if (crossing || distToMouse > startRadius) _isFollowingMove = true;
                 else if (distToMouse <= stopRadius + 3) _isFollowingMove = false;
 
                 if (!wakingUp && _isFollowingMove && _oneShotNextAnim == null &&
@@ -1979,12 +2016,6 @@ namespace YarasaCursor
                     double targetX = mp.X - ux * stopRadius;
                     double targetY = mp.Y - uy * stopRadius;
 
-                    // Clamp target within virtual screen
-                    Rect vs = new Rect(
-                        SystemParameters.VirtualScreenLeft + _settings.Size * 0.5,
-                        SystemParameters.VirtualScreenTop + _settings.Size * 0.5,
-                        Math.Max(100, SystemParameters.VirtualScreenWidth - _settings.Size),
-                        Math.Max(100, SystemParameters.VirtualScreenHeight - _settings.Size));
                     if (targetX < vs.Left) targetX = vs.Left;
                     if (targetX > vs.Right) targetX = vs.Right;
                     if (targetY < vs.Top) targetY = vs.Top;
@@ -2111,6 +2142,7 @@ namespace YarasaCursor
         private void LocateIcon(){
             if(_looking||_isExiting)return;
             _looking=true;
+            var searchArea=_monitorPixels;
             int offset=_rng.Next(1024);
             System.Threading.ThreadPool.QueueUserWorkItem(delegate{
                 try{
@@ -2132,7 +2164,7 @@ namespace YarasaCursor
                         Rect r=items[(offset+k)%items.Count].Current.BoundingRectangle;
                         if(r.IsEmpty||r.Width<8||r.Height<8)continue;
                         var p=new Native.POINT{X=(int)(r.Left+r.Width*.5),Y=(int)(r.Top+r.Height*.4)};
-                        if(WindowFromPoint(p)==list){_iconList=list;_icon=new[]{p.X,p.Y,(int)r.Right};return;}
+                        if(searchArea.Contains(p.X,p.Y)&&WindowFromPoint(p)==list){_iconList=list;_icon=new[]{p.X,p.Y,(int)r.Right};return;}
                     }
                 }catch(System.Windows.Automation.ElementNotAvailableException){}
                 catch(System.Runtime.InteropServices.COMException){}
@@ -2167,30 +2199,31 @@ namespace YarasaCursor
             _hugStart=now;_nextHug=now+90000;
             _entry=new Point(_petX,_petY);
             _angle=Math.Atan2(_petY-mouse.Y,_petX-mouse.X);
-            _releaseSign=mouse.X>SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth*.5?-1:1;
+            _releaseSign=mouse.X>_desktop.Left+_desktop.Width*.5?-1:1;
             _petWin.ApplyWin32Styles(true);
         }
         private void Visit(long now){
             _tripStart=now;_probe=now+480;
             _reaction=_rng.Next(Reactions.Length-1);
             _entry=new Point(_petX,_petY);
-            var monitor=Forms.Screen.FromPoint(new Drawing.Point(_groupCursor.X,_groupCursor.Y));
+            var monitor=Forms.Screen.FromRectangle(_monitorPixels);
             var area=monitor.WorkingArea;
             bool taskbar=++_visitKind%3==0;
             _peek=false;_perchHandle=GetForegroundWindow();
             var icon=_icon;_icon=null;
+            if(icon!=null&&!monitor.Bounds.Contains(icon[0],icon[1]))icon=null;
             if(icon!=null&&WindowFromPoint(new Native.POINT{X=icon[0],Y=icon[1]})!=_iconList)icon=null;
             _hasWindow=_gameWindow.FrontBounds(out _observed);
             if(taskbar){icon=null;_hasWindow=false;}
             else if(icon!=null&&(!_hasWindow||_rng.Next(3)==0))_hasWindow=false;
             else icon=null;
             if(_hasWindow)area=Drawing.Rectangle.Intersect(area,_observed);
-            if(area.Width<100||area.Height<80){area=Forms.Screen.FromPoint(new Drawing.Point(_groupCursor.X,_groupCursor.Y)).WorkingArea;_hasWindow=false;}
+            if(area.Width<100||area.Height<80){area=monitor.WorkingArea;_hasWindow=false;}
             var a=ToDip(area.Left,area.Top);var b=ToDip(area.Right,area.Bottom);
             double size=_settings.Size;
             double inset=Math.Min((b.X-a.X)*.25,Math.Max(22,size*.48));
             double y=a.Y-size*.32;
-            if(y<SystemParameters.VirtualScreenTop+size*.48)y=a.Y+size*.48;
+            if(y<_desktop.Top+size*.48)y=a.Y+size*.48;
             bool left=_rng.Next(2)==0;
             int favorite=_settings.Favorite(MainBat);
             if(_settings.Living&&_settings.Corners[MainBat*4+favorite]>3&&_rng.Next(3)!=0)left=(favorite&1)==0;
@@ -2238,7 +2271,7 @@ namespace YarasaCursor
                 Point pos;
                 string clip;
                 if(t<_approach){
-                    pos=Glide(_entry,_ledgeA,t/_approach,Math.Min(38,Math.Max(0,Math.Min(_entry.Y,_ledgeA.Y)-SystemParameters.VirtualScreenTop-_settings.Size*.4)));
+                    pos=Glide(_entry,_ledgeA,t/_approach,Math.Min(38,Math.Max(0,Math.Min(_entry.Y,_ledgeA.Y)-_desktop.Top-_settings.Size*.4)));
                     clip="03_run";
                 }else if(t<_approach+_walk){
                     pos=Glide(_ledgeA,_ledgeB,(t-_approach)/_walk,0);clip="38_ledge";
@@ -2248,7 +2281,7 @@ namespace YarasaCursor
                     clip=(_peek||_hasWindow)&&wait<3?"58_peek":Reactions[(_reaction+(int)(wait/2.5))%Reactions.Length];
                     if(_hasWindow&&wait<3){
                         double edge=ToDip(_observed.Left,_observed.Top).Y;
-                        if(edge>SystemParameters.VirtualScreenTop+_settings.Size*.4){
+                        if(edge>_desktop.Top+_settings.Size*.4){
                             double dip=Math.Pow(Math.Sin(wait*Math.PI/3),2);
                             pos.Y+=(edge-pos.Y+_settings.Size*.035)*dip;
                             _peekLine=Math.Max(0,Math.Min(_settings.Size,edge-pos.Y+_settings.Size*.5));
@@ -2257,7 +2290,7 @@ namespace YarasaCursor
                     }
                     if(_hasWindow&&wait>=5){
                         Point top=ToDip(_observed.Left,_observed.Top);
-                        var perch=new Point(pos.X,Math.Max(top.Y+_settings.Size*.29,SystemParameters.VirtualScreenTop+_settings.Size*.45));
+                        var perch=new Point(pos.X,Math.Max(top.Y+_settings.Size*.29,_desktop.Top+_settings.Size*.45));
                         pos=Glide(pos,perch,(wait-5)/.6,0);
                         clip=wait<5.6?"16_roll":"39_cling";
                     }
@@ -2278,7 +2311,7 @@ namespace YarasaCursor
             if(elapsed>=4.05){
                 double offset=Math.Max(_settings.Size*.52,_settings.FollowDistance);
                 var rest=mouse+new Vector(_releaseSign*offset,0);
-                if(rest.X<SystemParameters.VirtualScreenLeft||rest.X>SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth)
+                if(rest.X<_desktop.Left||rest.X>_desktop.Right)
                     rest.X=mouse.X-_releaseSign*offset;
                 Point exit=Glide(mouse,rest,(elapsed-4.05)/.55,14);
                 _petX=exit.X;_petY=exit.Y;SetPetAnim("21_greet");return true;
@@ -2405,7 +2438,7 @@ namespace YarasaCursor
                 SaveSettings();
 
                 // If dropped high up while Follow is off, spin & fall smoothly to near bottom!
-                double floorY = SystemParameters.WorkArea.Bottom - _settings.Size * 0.55;
+                double floorY = _desktop.Bottom - _settings.Size * 0.55;
                 if (!ContinuousRoam && !_settings.FollowMouse && _manualLockAnim == null && _petY < floorY - 120)
                 {
                     _isFalling = true;

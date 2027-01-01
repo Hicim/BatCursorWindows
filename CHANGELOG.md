@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.1
+
+Ana ekran yarasanın evidir. İmleç yan ekrana geçtiğinde yarasa takip hızında yaklaşır. Gezinme, pencere ve simge keşfi ile grup etkinlikleri bulunduğu ekrana uyum sağlar. Takip kapalıysa etkinlikler yarasanın ekranında kalır.
+
+The primary display is home. The bat follows the pointer across displays at the configured speed. Roaming, window and icon exploration, and group activities use the active display. With tracking off, activities stay on the bat’s display.
+
 ## 2.0.9
 
 Yeni kurulumlar 60 px boyut, 5 takip hızı ve 90 FPS hedefiyle başlar. Tekli keşif 3, grup etkinlikleri 6 dakika sonra başlar. Varsayılan Ayarlar kişisel kayıtları korur. Sol menü ve yedi adımlı öğretici yenilendi.

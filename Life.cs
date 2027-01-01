@@ -165,7 +165,7 @@ public partial class PetController {
             _settings.Energy[i]=Math.Max(0,Math.Min(100,_settings.Energy[i]+(asleep?5:running?-2:1)));
             if(now%4000<1000&&(!running||asleep)){
                 Point p=Together?_friends[i].Position:new Point(_petX,_petY);
-                var center=Together?_center:new Point(SystemParameters.WorkArea.Left+SystemParameters.WorkArea.Width*.5,SystemParameters.WorkArea.Top+SystemParameters.WorkArea.Height*.5);
+                var center=Together?_center:new Point(_desktop.Left+_desktop.Width*.5,_desktop.Top+_desktop.Height*.5);
                 int key=i*4+(p.X>center.X?1:0)+(p.Y>center.Y?2:0);
                 if(_settings.Corners[key]<1000000)_settings.Corners[key]++;
             }
@@ -267,7 +267,7 @@ public partial class PetController {
         if(_drop>0){
             double t=(now-_drop)*.001;
             if(t>1.15){_drop=0;SetPetAnim("01_idle");return false;}
-            _petY=Math.Min(SystemParameters.VirtualScreenTop+SystemParameters.VirtualScreenHeight-24,_dropFrom.Y+105*Math.Pow(Math.Sin(t*Math.PI/1.15),2));
+            _petY=Math.Min(_desktop.Bottom-24,_dropFrom.Y+105*Math.Pow(Math.Sin(t*Math.PI/1.15),2));
             SetPetAnim(t<.52?"12_spin_and_fall":"10_both_paws");return true;
         }
         if(now<_typeUntil&&_settings.Typing&&now-_groupIdleSince<_settings.SoloSeconds*1000L&&CanImprovise(now)){
