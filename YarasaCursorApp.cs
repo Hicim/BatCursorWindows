@@ -1404,7 +1404,7 @@ namespace YarasaCursor
                 _game=g;
                 if(_ctrlWin!=null)UpdateStatusLabel();
                 _sceneTime=0;
-                _sceneStep=0;
+                _sceneStep=0;lastGroupBeat=-1;
                 for(int i=0;i<6;i++)_friends[i].Origin=_friends[i].Position;
                 DrawEffect();
                 return;
@@ -1426,7 +1426,7 @@ namespace YarasaCursor
                 Drawing.Rectangle r;
                 if(!_gameWindow.FrontBounds(out r)||r!=_front)stop=true;
             }
-            if(!stop){DrawEffect();return;}
+            if(!stop){GroupSound();DrawEffect();return;}
             EndEffect();
             if(_sceneTime>=_duration)FinishMemory();
             if(_testing){ReleaseMain();return;}

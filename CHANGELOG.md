@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.4
+
+Yarasalar pas verirken ve alırken topa doğru kanat kaldırıyor. Grup uyku molası herkesin bulunduğu yerde başlıyor. Grup etkinliklerine ses efektleri eklendi.
+
+Bats raise the wing facing the ball when passing or catching. Group naps start in place. Group activities now have sound effects.
+
 ## 2.1.3
 
 Yürüme ve koşma adımları daha hafif ve yumuşak. Hoparlörün üzerine gelince ses çubuğu ve yüzde görünür. Ses paketlerini Sistem bölümünden seçebilirsin.

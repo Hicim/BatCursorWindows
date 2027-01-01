@@ -15,7 +15,7 @@ public partial class AppSettings {
     public int SoundVolume=25, SoundPack=0;
 }
 
-internal enum Cue { Left, Right, Purr, Bite, Hello, Love, Win, Knock, Sleep, Curious }
+internal enum Cue { Left, Right, Purr, Bite, Hello, Love, Win, Knock, Sleep, Curious, Ball }
 
 // Short mono effects. Synthesis and audio device access stay off the WPF thread.
 internal sealed class BatAudio {
@@ -55,6 +55,8 @@ internal sealed class BatAudio {
                 tone(0,230,530,880,.48,5);tone(119,230,830,1050,.34,7);break;
             case Cue.Win:
                 for(int i=0;i<3;i++)tone(i*84,175,450+i*180,740+i*195,.46,9);break;
+            case Cue.Ball:
+                tone(0,135,410,154,.27,0);tone(12,77,554,321,.08,0);break;
             case Cue.Knock:
                 tone(0,73,290,125,.6,0);tone(144,76,355,156,.5,0);break;
             case Cue.Sleep:
@@ -72,7 +74,7 @@ internal sealed class BatAudio {
             return output.ToArray();
         }
     }
-    readonly byte[][] cache=new byte[10][];
+    readonly byte[][] cache=new byte[(int)Cue.Ball+1][];
     readonly object gate=new object();
     int cached=-1,generation,pack,volume;
     bool running;
@@ -119,6 +121,28 @@ public partial class PetController {
     internal long NowForSound { get{return _sw.ElapsedMilliseconds;} }
     long nextStep;
     bool rightStep;
+    int lastGroupBeat;
+    void GroupSound(){
+        if(!_settings.Sounds||_settings.SoundVolume<=0)return;
+        double t=_sceneTime-_travel;
+        if(t<0)return;
+        int beat=0;
+        Cue cue;
+        switch(_game){
+            case Game.Ball:beat=(int)(t/1.12);cue=Cue.Ball;break;
+            case Game.Nap:if(t<1.32)return;beat=_sceneTime>=_duration-1.4?1:0;cue=beat==0?Cue.Sleep:Cue.Hello;break;
+            case Game.Hang:cue=Cue.Sleep;break;
+            case Game.Hearts:cue=Cue.Love;break;
+            case Game.Rare:cue=Cue.Win;break;
+            case Game.Butterfly:case Game.Orbit:cue=Cue.Curious;break;
+            case Game.Season:cue=Cue.Purr;break;
+            case Game.Wave:case Game.Trail:cue=Cue.Hello;break;
+            default:return;
+        }
+        if(lastGroupBeat==beat)return;
+        lastGroupBeat=beat;
+        Audio.Play(cue,_settings,_sw.ElapsedMilliseconds);
+    }
     void Footsteps(long now){
         if(!_settings.Sounds||_settings.SoundVolume==0||now<nextStep||_isDragging)return;
         bool run=_currentAnim=="03_run";

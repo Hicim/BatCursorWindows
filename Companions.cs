@@ -331,12 +331,8 @@ namespace YarasaCursor
                 if(g==Game.Hearts)_duration=8.64;
                 if(g==Game.Nap){
                     _duration=16+_rng.Next(5);
-                    if(_settings.Romance){
-                        int n=0;
-                        for(int j=1;j<6;j+=4)if(Mate(j)>=0){_order[n++]=j;_order[n++]=Mate(j);}
-                        for(int j=0;j<6;j++)if(Mate(j)<0)_order[n++]=j;
-                        for(int j=0;j<6;j++)_rank[_order[j]]=j;
-                    }
+                    for(int k=0;k<6;k++)_places[k]=_friends[_order[k]].Position;
+                    return true;
                 }
                 if(g==Game.Season){
                     _duration=18;
@@ -382,13 +378,8 @@ namespace YarasaCursor
                 id=_game==Game.Trail?"02_walk":"03_run";
             }else if(_game==Game.Hang){id=HangingSleep;flip=false;}
             else if(_game==Game.Nap){
-                int mate=Mate(i);
-                if(mate>=0){
-                    Point other=_places[_rank[mate]];
-                    double closeness=Math.Min(1,t/1.2)*Math.Min(1,(_duration-_sceneTime)/1.3);
-                    pos.X+=((other.X-pos.X)*.5+Math.Sign(pos.X-other.X)*_settings.Size*.21875)*closeness;
-                    flip=k>_rank[mate];
-                }
+                int mate=NapPartner(i);
+                if(mate>=0)flip=pos.X>_places[_rank[mate]].X;
                 if(t<1.32)id="14_stretch";
                 else if(_sceneTime<_duration-1.4){id=mate>=0?"51_embrace":"59_dream";t-=1.32;}
                 else{id="07_wake_up";t=_sceneTime-_duration+1.4;}
@@ -409,7 +400,10 @@ namespace YarasaCursor
                 int pass=(int)(t/1.12)%6;t%=1.12;
                 bool hit=k==pass||k==(pass+1)%6;
                 pos.Y-=Math.Sin(Math.PI*t/1.12)*(hit?9:3);
-                id=hit?"10_both_paws":"01_idle";flip=pos.X>_center.X;
+                double ballX=_places[pass].X+(_places[(pass+1)%6].X-_places[pass].X)*(t/1.12);
+                // Both palettes raise the screen-left wing in the original 08 clip.
+                id=hit?"08_left_paw":"10_both_paws";
+                flip=ballX>pos.X;
             }else if(_game==Game.Season){
                 // Follow the passing weather front without a gathering formation.
                 double local=t-3*k;
@@ -452,6 +446,12 @@ namespace YarasaCursor
             }
             id=Clip(i,id);
         }
+        private int NapPartner(int i){
+            int mate=Mate(i);
+            if(mate<0)return -1;
+            Vector gap=_places[_rank[mate]]-_places[_rank[i]];
+            return Math.Abs(gap.X)<=_settings.Size*.85&&Math.Abs(gap.Y)<=_settings.Size*.36?mate:-1;
+        }
         private void FinishMemory()
         {
             FinishRomance();
@@ -459,7 +459,7 @@ namespace YarasaCursor
                 int admirer=_order[4],target=_settings.Crush[admirer];
                 if(Mate(target)>=0)Note(NameOf(admirer)+L.T(" kıskandı. Gizli hayranlık → "," felt jealous. Secret crush → ")+NameOf(target));
             }
-            if(_game==Game.Nap&&_settings.Romance)for(int k=1;k<6;k+=4)if(Mate(k)>=0)Note(NameOf(k)+" ♥ "+NameOf(Mate(k))+L.T(" birlikte uyudu."," fell asleep together."));
+            if(_game==Game.Nap&&_settings.Romance)for(int k=1;k<6;k+=4)if(NapPartner(k)>=0)Note(NameOf(k)+" ♥ "+NameOf(Mate(k))+L.T(" birlikte uyudu."," fell asleep together."));
             if(_settings.Memory)
             for(int k=0;k<6;k++){
                 int i=_order[k],j=_order[(k+1)%6];
