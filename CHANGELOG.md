@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.0.8
+
+İmleç takibi öncelikli. Kendiliğinden başlayan tepkiler seyrekleşti. Fareyi oynatınca otomatik keşif ve gezinme durur. Elle başlatılan oyunlar ve gezinme korunur.
+
+Cursor tracking takes priority. Spontaneous reactions are less frequent. Moving the pointer cancels automatic exploration and roaming while preserving manual games and roaming.
+
 ## 2.0.7
 
 Baş okşama sırasında takip kısa süre durur. İmleç başın kenarından biraz taşsa da hareket algılanır. Yakalamacada kaçış hızı mesafeye göre 2–3 katına çıkar. Normal takip hızınız korunur.

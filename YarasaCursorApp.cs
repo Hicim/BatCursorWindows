@@ -999,6 +999,7 @@ namespace YarasaCursor
 
         public void TriggerManualAnim(string id)
         {
+            _ambientPulse=_ambientClip=_ambientRoam=false;
             _pulseEnd=_chaseEnd=0;_response=null;_moment=0;_manualLockAnim = id;
             _spinFollowSec = 0;
             _tapCount = 0;
@@ -1047,6 +1048,7 @@ namespace YarasaCursor
         {
             if (_isDragging || _isFalling || !_settings.PetVisible) return;
             _manualLockAnim = null;
+            _ambientRoam=false;
             _isRoaming = true;
             _roamTimeLeft = duration;
             _spinFollowSec = 0;
@@ -1681,6 +1683,7 @@ namespace YarasaCursor
             // 2) Update floating desktop pet
             if (_petWin != null && _settings.PetVisible)
             {
+                ResumeFollow(now);
                 if(_friends==null)PartnerCall(now,false);
                 _peekLine=-1;
                 if(_isDragging)SampleDrag();
@@ -1934,11 +1937,11 @@ namespace YarasaCursor
             }
 
             if(mouseMoved>2.5&&_oneShotNextAnim!=null&&_currentAnim.Length>2&&_currentAnim[0]>='4')SetPetAnim("01_idle");
-            if (mouseMoved > 2.5)
+            if (mouseMoved > 0 || _groupIdleSince==_lastTickMs)
             {
                 if (_currentAnim == "06_sleep"||_currentAnim=="59_dream")
                 {
-                    SetPetAnim("07_wake_up", true, "01_idle");
+                    SetPetAnim("01_idle", true);
                 }
                 _idleSeconds = 0;
             }
@@ -2048,7 +2051,7 @@ namespace YarasaCursor
             {
                 if(_settings.Living&&_idleSeconds>=34&&_idleSeconds<41){
                     SetPetAnim("59_dream");
-                }else if (_idleSeconds >= (DateTime.Now.Hour>=20||DateTime.Now.Hour<6?46:20)||(_settings.Living&&_settings.Energy[MainBat]<18&&_idleSeconds>4))
+                }else if (_idleSeconds >= (DateTime.Now.Hour>=20||DateTime.Now.Hour<6?46:20)||(_settings.Living&&_settings.Energy[MainBat]<18&&_idleSeconds>16))
                 {
                     SetPetAnim("06_sleep");
                 }
@@ -2063,7 +2066,7 @@ namespace YarasaCursor
                 }
 
                 // Occasional cute ambient animation OR chance-based free roaming (10-20s)!
-                if (_idleSeconds > 3.5 && _idleSeconds < 24 && (_currentAnim == "01_idle" || _currentAnim == "04_sit"))
+                if (CanImprovise(_lastTickMs) && _idleSeconds >= 12 && _idleSeconds < 30 && (_currentAnim == "01_idle" || _currentAnim == "04_sit"))
                 {
                     if (_settings.FreeRoam)
                     {
@@ -2071,21 +2074,22 @@ namespace YarasaCursor
                         if (_roamRollCooldown <= 0)
                         {
                             _roamRollCooldown = 18 + _rng.NextDouble() * 22;
-                            // 40% chance to get bored and wander freely around the screen!
-                            if (_rng.NextDouble() < 0.40)
+
+                            if (_rng.NextDouble() < 0.18)
                             {
-                                StartFreeRoam();
+                                StartFreeRoam();_ambientRoam=true;_nextAmbient=_lastTickMs+60000;
                                 return;
                             }
                         }
                     }
-                    if (_currentAnim == "01_idle" && _idleSeconds < 9.5)
+                    if (_idleSeconds < 25)
                     {
                         _randomActionCooldown -= dtSec;
                         if (_randomActionCooldown <= 0)
                         {
                             _randomActionCooldown = 10 + _rng.NextDouble() * 14;
                         string pick=_settings.Living?Personality():_ambientActions[_rng.Next(_ambientActions.Length)];
+                            _ambientClip=true;_nextAmbient=_lastTickMs+45000;
                             SetPetAnim(pick, true, "01_idle");
                         }
                     }
@@ -2144,7 +2148,7 @@ namespace YarasaCursor
         }
 
         private static readonly string[] Reactions={"35_watch","34_wow","36_laugh","37_idea","40_spark","28_curious","15_talk"};
-        private long _nextHug=25000,_hugStart=-1,_tripStart=-1,_probe;
+        private long _nextTrip,_nextHug=25000,_hugStart=-1,_tripStart=-1,_probe;
         private Point _entry,_ledgeA,_ledgeB;
         private Drawing.Rectangle _observed;
         private double _approach,_walk,_angle,_releaseSign;
@@ -2221,7 +2225,7 @@ namespace YarasaCursor
             }
             Point mouse=ToDip(_groupCursor.X,_groupCursor.Y);
             long idle=now-_groupIdleSince;
-            if(_settings.Explore&&idle>=_settings.SoloSeconds*1000L){
+            if(_settings.Explore&&idle>=_settings.SoloSeconds*1000L&&(_tripStart>=0||(!_isFollowingMove&&now>=_nextTrip))){
                 if(_isRoaming){_isRoaming=false;_roamTimeLeft=0;}
                 if(_hugStart>=0)StopSpecial();
                 if(_tripStart<0)Visit(now);
@@ -2257,16 +2261,16 @@ namespace YarasaCursor
                         pos=Glide(pos,perch,(wait-5)/.6,0);
                         clip=wait<5.6?"16_roll":"39_cling";
                     }
-                    if(wait>=(_hasWindow?10:6))Visit(now);
+                    if(wait>=(_hasWindow?10:6)){_nextTrip=now+30000;StopSpecial();return false;}
                 }
                 if(Math.Abs(pos.X-_petX)>.1)_facingRight=(pos.X>_petX)^Girl(MainBat);
                 _petX=pos.X;_petY=pos.Y;SetPetAnim(clip);return true;
             }
             if(_tripStart>=0)StopSpecial();
             if(!_settings.FollowMouse||!_settings.Hugs||_isRoaming){StopSpecial();return false;}
-            if(_hugStart<0&&now>=_nextHug&&idle<150&&_isFollowingMove&&_oneShotNextAnim==null&&(_petX-mouse.X)*(_petX-mouse.X)+(_petY-mouse.Y)*(_petY-mouse.Y)<62500){
-                _nextHug=now+30000;
-                if(_rng.Next(100)<12)StartHug(now,mouse);
+            if(_hugStart<0&&now>=_nextHug&&CanImprovise(now)&&idle>=15000&&_oneShotNextAnim==null&&(_petX-mouse.X)*(_petX-mouse.X)+(_petY-mouse.Y)*(_petY-mouse.Y)<62500){
+                _nextHug=now+90000;
+                if(_rng.Next(100)<12){_nextAmbient=now+45000;StartHug(now,mouse);}
             }
             if(_hugStart<0)return false;
             double elapsed=(now-_hugStart)*.001;

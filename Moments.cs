@@ -47,7 +47,7 @@ public partial class PetController {
     string _response;
     bool _caught;
     internal void React(int pose,string clip,int duration){
-        StopSpecial();_moment=pose;_response=clip;_pulseEnd=_sw.ElapsedMilliseconds+duration;
+        _ambientPulse=_ambientClip=false;StopSpecial();_moment=pose;_response=clip;_pulseEnd=_sw.ElapsedMilliseconds+duration;
         _idleSeconds=0;
         SetPetAnim(clip,true);
     }
@@ -108,6 +108,7 @@ public partial class PetController {
             }else _strokeAnchor=p.X;
             _lastTurn=0;return true;
         }
+        if(_isFollowingMove||d.Length>Math.Max(160,_settings.FollowDistance+24)){_turns=0;_lastTurn=0;return false;}
         if(_lastTurn==0||now-_lastTurn>850){_lastTurn=now;_direction=_turns=0;_turnX=p.X;return false;}
         double wave=p.X-_turnX;
         if(Math.Abs(wave)<34)return false;
@@ -135,6 +136,23 @@ public partial class PetController {
         if(Math.Abs(_petX-x)>.5)_facingRight=(_petX>x)^Girl(MainBat);
         SetPetAnim("03_run");
     }
+    long _nextAmbient;
+    bool _ambientPulse,_ambientRoam,_ambientClip;
+    bool CanImprovise(long now){
+        return now-_groupIdleSince>=12000&&now>=_nextAmbient&&!_isFollowingMove&&
+            !_isRoaming&&!Exploring&&_oneShotNextAnim==null&&_pulseEnd<=now&&_chaseEnd<=now;
+    }
+    void ResumeFollow(long now){
+        if(now!=_groupIdleSince)return;
+        _idleSeconds=0;
+        if(Exploring)StopSpecial();
+        if(_ambientClip&&_oneShotNextAnim==null)_ambientClip=false;
+        if(_ambientPulse){_pulseEnd=0;_windowAt=0;_moment=0;_response=null;}
+        if(_ambientRoam){_isRoaming=false;_roamTimeLeft=0;}
+        if((_ambientPulse||_ambientRoam||_ambientClip)&&_manualLockAnim==null&&!_isDragging&&!_isFalling&&!_isRoaming)
+            SetPetAnim("01_idle",true);
+        _ambientPulse=_ambientRoam=_ambientClip=false;
+    }
     bool Respond(long now,double dt){
         Point mouse=ToDip(_groupCursor.X,_groupCursor.Y);
         Vector motion=mouse-_pointer;_pointer=mouse;
@@ -143,12 +161,12 @@ public partial class PetController {
             if(_response=="03_run"&&_windowAt>now&&GetForegroundWindow()!=_lastWindow){_windowAt=0;_pulseEnd=0;return false;}
             if(_response=="03_run"&&_windowAt>now){
                 Vector to=_lookAt-new Point(_petX,_petY);
-                if(to.Length<6){_windowAt=0;React(71,"28_curious",2000);}
+                if(to.Length<6){_windowAt=0;React(71,"28_curious",2000);_ambientPulse=true;}
                 else Push(to,Math.Min(to.Length,dt*_settings.Speed*137));
             }
             return true;
         }
-        if(_response!=null){_response=null;_moment=0;SetPetAnim("01_idle");}
+        if(_response!=null){_ambientPulse=false;_response=null;_moment=0;SetPetAnim("01_idle");}
         Vector gap=new Point(_petX,_petY)-mouse;
         if(now<_chaseEnd){
             if(gap.Length<_settings.Size*.27&&now>=_chaseEnd-14100){_chaseEnd=0;React(73,"60_win",1900);}
@@ -164,22 +182,23 @@ public partial class PetController {
             if(_currentAnim=="02_walk"||_currentAnim=="03_run")SetPetAnim("01_idle");
             return true;
         }
-        if(_lastTurn>0&&now>_nextStartle&&motion.Length>Math.Max(16,dt*1450)&&gap.Length<150){
-            bool flee=gap.Length<_settings.Size*.65;
-            Push(flee?gap:motion,Math.Min(34,motion.Length*.45));
-            React(0,flee?"49_gasp":"14_stretch",500);_nextStartle=now+11000;return true;
+        if(!CanImprovise(now)||(_settings.Explore&&now-_groupIdleSince>=_settings.SoloSeconds*1000L))return false;
+        if(now>_nextStartle&&_rng.Next(10)==0){
+            _nextAmbient=now+45000;_nextStartle=now+180000;
+            React(0,_rng.Next(2)==0?"49_gasp":"14_stretch",850);_ambientPulse=true;return true;
         }
+        if(now>_nextStartle)_nextStartle=now+90000;
         if(now>_nextLook){
             _nextLook=now+750;
             var h=GetForegroundWindow();Drawing.Rectangle r;
             if(h!=IntPtr.Zero&&h!=_lastWindow&&_lastWindow!=IntPtr.Zero&&now>_windowAt+30000&&_gameWindow.FrontBounds(out r)){
                 _lookAt=ToDip(r.Left+Math.Min(120,r.Width/3),r.Top+38);
-                _windowAt=now+5000;React(0,"03_run",5000);_lastWindow=h;return true;
+                _windowAt=now+5000;_nextAmbient=now+45000;React(0,"03_run",5000);_ambientPulse=true;_lastWindow=h;return true;
             }
             _lastWindow=h;
         }
         if(now-_groupIdleSince>20000&&now>_knockAt&&_currentAnim!="06_sleep"){
-            _knockAt=now+120000;React(67,"10_both_paws",1800);return true;
+            _knockAt=now+180000;_nextAmbient=now+45000;React(67,"10_both_paws",1800);_ambientPulse=true;return true;
         }
         return false;
     }
@@ -194,19 +213,19 @@ public partial class PetController {
         int mate=Mate(MainBat);
         if(_guest==null){
             if(_manualLockAnim!=null||_chaseEnd>now||_isDragging||_menuOpen||_isRoaming||Exploring||_queued>=0)return;
-            if(mate<0||!_settings.PartnerVisits||(!force&&(now<_visitAt||now-_groupIdleSince<3000)))return;
-            _visitAt=now+300000+_rng.Next(300000);
+            if(mate<0||!_settings.PartnerVisits||(!force&&(now<_visitAt||!CanImprovise(now))))return;
+            _nextAmbient=now+45000;_visitAt=now+300000+_rng.Next(300000);
             _visitorId=mate;_host=MainBat;_arrival=now;
             _guest=new PetWindow(this,true);_guest.ApplyVisualSettings(_settings,mate);
             _guestFrom=new Point(_petX-180,_petY-90);
         }
         double t=(now-_arrival)*.001;
-        if(_queued>=0||t>=9||_host!=MainBat||mate!=_visitorId||!_settings.PartnerVisits){EndVisit();return;}
+        if(now==_groupIdleSince||_queued>=0||t>=9||_host!=MainBat||mate!=_visitorId||!_settings.PartnerVisits){EndVisit();return;}
         var target=new Point(_petX+_settings.Size*.56,_petY);
         Point pos=Glide(_guestFrom,target,Math.Min(t,9-t)/1.8,24);
         bool near=t>1.8&&t<7.2;
         GroupFrame(_guest,Clip(mate,near?"22_heart":"03_run"),pos,near,t,Math.Min(1,Math.Min(t,9-t)),mate);
-        if(near&&t<2.1&&!_isDragging&&_manualLockAnim==null&&_pulseEnd<now)React(0,"29_love",2000);
+        if(near&&t<2.1&&!_isDragging&&_manualLockAnim==null&&_pulseEnd<now){React(0,"29_love",2000);_ambientPulse=true;}
     }
     void PairScene(Game g){
         _gift=-1;_party=-1;

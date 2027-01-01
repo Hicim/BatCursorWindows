@@ -270,10 +270,10 @@ public partial class PetController {
             _petY=Math.Min(SystemParameters.VirtualScreenTop+SystemParameters.VirtualScreenHeight-24,_dropFrom.Y+105*Math.Pow(Math.Sin(t*Math.PI/1.15),2));
             SetPetAnim(t<.52?"12_spin_and_fall":"10_both_paws");return true;
         }
-        if(now<_typeUntil&&_tripStart<0&&_hugStart<0&&_settings.Typing&&now-_groupIdleSince>950&&now-_groupIdleSince<_settings.SoloSeconds*1000L){
-            SetPetAnim("61_type");return true;
+        if(now<_typeUntil&&_settings.Typing&&now-_groupIdleSince<_settings.SoloSeconds*1000L&&CanImprovise(now)){
+            React(0,"61_type",1250);_ambientPulse=true;_nextAmbient=now+45000;return true;
         }
-        if(_currentAnim=="61_type"||_currentAnim=="62_swing")SetPetAnim("01_idle");
+        if((_currentAnim=="61_type"&&now>=_pulseEnd)||_currentAnim=="62_swing")SetPetAnim("01_idle");
         return false;
     }
     void BeginDrop(long now){
