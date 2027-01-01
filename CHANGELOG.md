@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.6
+
+Gizli Cuma sahnesi 60 saniyeye uzadı. 30 yarasa, piksel cami, sıralı giriş ve çıkış, saf düzeni, iki rekât ve selam animasyonları eklendi.
+
+The hidden Friday scene now runs for 60 seconds with 30 bats, a pixel-art mosque, single-file arrivals and departures, two prayer cycles and closing greetings.
+
 ## 2.1.5
 
 Varsayılan ses seviyesi %10 oldu. Grup rotaları yarasaların konumlarına göre belirleniyor. Yeni bir gizli klavye animasyonu eklendi.
