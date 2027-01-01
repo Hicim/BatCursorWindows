@@ -1,4 +1,4 @@
-const fs=require('fs'),zlib=require('zlib')
+﻿const fs=require('fs'),zlib=require('zlib')
 const catalog=JSON.parse(fs.readFileSync('manifest.json'))
 function load(id,outline=false){
  const data=fs.readFileSync('motion-input/animasyonlar'+(outline?'_sticker':'')+'/'+id+'.gif.raw')
@@ -9,9 +9,9 @@ function load(id,outline=false){
  }
  return {frames,delays}
 }
-const {draw,colors}=require('./bat-animations.cjs')
+const {draw,colors,bubble}=require('./bat-animations.cjs')
 const rgb=colors.map((c,i)=>i?0xff000000+c.readUIntBE(0,3):0)
-const targets=[24,30,40,20,24,12,22,24,24,24,24,32,24,20,24,32,30,12,30,30,24,24,24,24,24]
+// Sample both palettes at 120 Hz with the original clip durations.
 const round=Math.round, ink=0xff18181c
 // Estimate the body's position separately from the wings and the moving ball.
 function pose(f,n){
@@ -48,7 +48,8 @@ function warp(a,b,t,n,dir){
  const floor=({4:49,6:49,8:48,9:48,10:48,13:47,14:48,16:47,17:52,19:49,20:55})[n]||64
  for(let x=0;x<64;x++){
   const influence=spin?0:Math.min(.85,Math.max(0,(Math.abs(x-a.cx)-6)/11))
-  const offset=dy*(1-influence)+t*influence*(b.centers[x]-a.centers[x])
+  const flutter=[1,2,3].includes(n)?Math.sin(Math.PI*t)*influence*.55:0
+  const offset=dy*(1-influence)+t*influence*(b.centers[x]-a.centers[x])+flutter
   for(let y=0;y<64;y++){
    const i=x+y*64
    if(y>=floor){out[i]=a.body[i];continue}
@@ -106,7 +107,7 @@ for(const {id} of catalog){
  const poses=procedural?null:frames.map(f=>pose(f,n))
  const normal=[],outline=[],times=[]
  let elapsed=0,assigned=0
- const total=delays.reduce((a,b)=>a+b),count=round(total*targets[n-1]/1000)
+ const total=delays.reduce((a,b)=>a+b),count=round(total*([1,2,3,17,19,20].includes(n)?180:120)/1000)
  for(let i=0;i<frames.length;i++){
   elapsed+=delays[i]
   const steps=round(elapsed*count/total)-assigned
@@ -118,10 +119,16 @@ for(const {id} of catalog){
   for(let k=0;k<steps;k++){
    const t=k/steps
    let f=frames[i]
-   if(k&&procedural)f=Uint32Array.from(draw(n,i+t,frames.length,pink),v=>rgb[v])
+   if(procedural&&(k||[1,2,3,17,19,20].includes(n)))f=Uint32Array.from(draw(n,i+t,frames.length,pink),v=>rgb[v])
    else if(k)f=tween(poses[i],poses[(i+1)%frames.length],t,n)
-   normal.push(f);outline.push(k?border(f,radius):stick[i])
-   times.push(round((k+1)*delays[i]/steps)-round(k*delays[i]/steps))
+   if(n===15){
+    f=f.slice()
+    const layer=Buffer.alloc(4096)
+    bubble(layer,(assigned-steps+k)/count,'talk')
+    layer.forEach((v,j)=>{if(v)f[j]=rgb[v]})
+   }
+   normal.push(f);outline.push(k||n===15?border(f,radius):stick[i])
+   const at=assigned-steps+k;times.push(round((at+1)*total/count)-round(at*total/count))
   }
  }
  save(id,false,normal,times);save(id,true,outline,times)

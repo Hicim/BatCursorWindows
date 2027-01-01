@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Bat Cursor Windows")]
 [assembly: AssemblyProduct("Bat Cursor Windows")]
 [assembly: AssemblyDescription("Bat Cursor Windows")]
-[assembly: AssemblyVersion("1.8.1.0")]
-[assembly: AssemblyFileVersion("1.8.1.0")]
+[assembly: AssemblyVersion("1.8.8.0")]
+[assembly: AssemblyFileVersion("1.8.8.0")]
 
 namespace YarasaCursor
 {
@@ -56,11 +56,17 @@ namespace YarasaCursor
         private long _lastShade;
         private void ClearNight()
         {
-            if(_night==null)return;
-            foreach(var corner in _night)if(corner!=null)corner.Close();
-            _night=null; _nightAlpha=0;
+            var old=_night;
+            _night=null;_nightAlpha=0;
+            if(old!=null)foreach(var corner in old)if(corner!=null)corner.Close();
         }
-        private void Shade(bool asleep,long now)
+        private bool _shading;
+        private void Shade(bool asleep,long now){
+            if(_shading)return;
+            _shading=true;
+            try{UpdateNight(asleep,now);}finally{_shading=false;}
+        }
+        private void UpdateNight(bool asleep,long now)
         {
             if(_settings.Darkness==0||!_settings.NightCorners||!_settings.PetVisible||_gamePaused||_isExiting){
                 ClearNight();return;
@@ -69,11 +75,17 @@ namespace YarasaCursor
                 if(!asleep)return;
                 var bounds=Forms.Screen.FromHandle(new WindowInteropHelper(_petWin).Handle).Bounds;
                 var screen=new Rect(ToDip(bounds.Left,bounds.Top),ToDip(bounds.Right,bounds.Bottom));
-                _night=new NightCorner[4];
-                _lastShade=now;
-                for(int i=0;i<4;i++){
-                    _night[i]=new NightCorner(screen,i){Opacity=0};
-                    _night[i].Show();
+                var pending=new NightCorner[4];
+                try{
+                    for(int i=0;i<4;i++){
+                        pending[i]=new NightCorner(screen,i){Opacity=0};
+                        pending[i].Show();
+                    }
+                    if(_gamePaused||_isExiting||!_settings.PetVisible||!_settings.NightCorners)return;
+                    _night=pending;
+                    _lastShade=now;
+                }finally{
+                    if(_night!=pending)foreach(var win in pending)if(win!=null)win.Close();
                 }
             }
             double intensity=_settings.Darkness/100.0;

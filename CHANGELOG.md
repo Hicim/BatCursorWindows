@@ -1,5 +1,16 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.8.8
+
+- Sistem sekmesindeki canlı sayaç güncelleme hızını, FPS hedefini ve saniyede değişen poz sayısını gösteriyor. Animasyonlar sekmesinde önizlemeyi, diğer sekmelerde takipçiyi ölçüyor.
+- Altı yarasa için 40 animasyon, daha akıcı yürüyüş ve koşu, piksel konuşma baloncukları ve imlece sarılma eklendi.
+- Tek başına keşif ve grup oyunları için ayrı bekleme süreleri, Ekip sekmesinde ilişkiler ve çarpışma ayarları eklendi.
+- Uykuya geçerken ekran köşelerini karartma sırasında oluşan çökme düzeltildi.
+
+**Windows için** [Setup.exe](https://github.com/Hicim/BatCursorWindows/releases/latest/download/Setup.exe) dosyasını çalıştır. Kurulum dijital olarak imzalanmamıştır.
+
+**English** · Live update and pose counter, 40 animations per bat, smoother movement, new solo and group activities, and a sleep transition crash fix. Choose a frame rate target in System. Actual performance varies.
+
 ## 1.8.1
 
 - Windows Ayarlar → Uygulamalar → Yüklü uygulamalar üzerinden kaldırma desteği.

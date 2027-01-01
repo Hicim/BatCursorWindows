@@ -225,6 +225,141 @@
     "stickerBytes": 45053
   },
   {
+    "id": "26_figure",
+    "name": "Figure eight",
+    "tr": "Sekiz Çiz",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 31694,
+    "stickerBytes": 41113
+  },
+  {
+    "id": "27_doze",
+    "name": "Doze",
+    "tr": "Şekerleme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 26508,
+    "stickerBytes": 34694
+  },
+  {
+    "id": "28_curious",
+    "name": "Curious",
+    "tr": "Merak",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34414,
+    "stickerBytes": 44132
+  },
+  {
+    "id": "29_love",
+    "name": "Love note",
+    "tr": "Kalp Mesajı",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 35788,
+    "stickerBytes": 45576
+  },
+  {
+    "id": "30_flip",
+    "name": "Sky flip",
+    "tr": "Hava Taklası",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 26660,
+    "stickerBytes": 36148
+  },
+  {
+    "id": "31_song",
+    "name": "Humming",
+    "tr": "Melodi",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29787,
+    "stickerBytes": 38742
+  },
+  {
+    "id": "32_party",
+    "name": "Confetti",
+    "tr": "Konfeti",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 32916,
+    "stickerBytes": 44458
+  },
+  {
+    "id": "33_hug",
+    "name": "Cursor hug",
+    "tr": "İmlece Sarıl",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 29842,
+    "stickerBytes": 40106
+  },
+  {
+    "id": "34_wow",
+    "name": "Surprise",
+    "tr": "Şaşırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34873,
+    "stickerBytes": 45261
+  },
+  {
+    "id": "35_watch",
+    "name": "Watch",
+    "tr": "İzleme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 32043,
+    "stickerBytes": 41676
+  },
+  {
+    "id": "36_laugh",
+    "name": "Giggle",
+    "tr": "Kıkırdama",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 35172,
+    "stickerBytes": 45340
+  },
+  {
+    "id": "37_idea",
+    "name": "Idea",
+    "tr": "Fikir",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34169,
+    "stickerBytes": 44262
+  },
+  {
+    "id": "38_ledge",
+    "name": "Ledge walk",
+    "tr": "Kenarda Yürü",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 26872,
+    "stickerBytes": 34573
+  },
+  {
+    "id": "39_cling",
+    "name": "Hang on",
+    "tr": "Pencereye Asıl",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 22016,
+    "stickerBytes": 28128
+  },
+  {
+    "id": "40_spark",
+    "name": "Admire",
+    "tr": "Hayranlık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 35669,
+    "stickerBytes": 45887
+  },
+  {
     "id": "pink_01_idle",
     "name": "Pink · Idle",
     "tr": "Pembe · Bekleme",
@@ -448,5 +583,140 @@
     "avgDelayMs": 90,
     "transBytes": 41700,
     "stickerBytes": 52918
+  },
+  {
+    "id": "pink_26_figure",
+    "name": "Pink · Figure eight",
+    "tr": "Pembe · Sekiz Çiz",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 40126,
+    "stickerBytes": 50021
+  },
+  {
+    "id": "pink_27_doze",
+    "name": "Pink · Doze",
+    "tr": "Pembe · Şekerleme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34225,
+    "stickerBytes": 42269
+  },
+  {
+    "id": "pink_28_curious",
+    "name": "Pink · Curious",
+    "tr": "Pembe · Merak",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 43147,
+    "stickerBytes": 53280
+  },
+  {
+    "id": "pink_29_love",
+    "name": "Pink · Love note",
+    "tr": "Pembe · Kalp Mesajı",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 44813,
+    "stickerBytes": 54863
+  },
+  {
+    "id": "pink_30_flip",
+    "name": "Pink · Sky flip",
+    "tr": "Pembe · Hava Taklası",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 34662,
+    "stickerBytes": 44396
+  },
+  {
+    "id": "pink_31_song",
+    "name": "Pink · Humming",
+    "tr": "Pembe · Melodi",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 38462,
+    "stickerBytes": 48711
+  },
+  {
+    "id": "pink_32_party",
+    "name": "Pink · Confetti",
+    "tr": "Pembe · Konfeti",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 41069,
+    "stickerBytes": 53126
+  },
+  {
+    "id": "pink_33_hug",
+    "name": "Pink · Cursor hug",
+    "tr": "Pembe · İmlece Sarıl",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 36508,
+    "stickerBytes": 46852
+  },
+  {
+    "id": "pink_34_wow",
+    "name": "Pink · Surprise",
+    "tr": "Pembe · Şaşırma",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 43964,
+    "stickerBytes": 54760
+  },
+  {
+    "id": "pink_35_watch",
+    "name": "Pink · Watch",
+    "tr": "Pembe · İzleme",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 40909,
+    "stickerBytes": 50957
+  },
+  {
+    "id": "pink_36_laugh",
+    "name": "Pink · Giggle",
+    "tr": "Pembe · Kıkırdama",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 44509,
+    "stickerBytes": 54971
+  },
+  {
+    "id": "pink_37_idea",
+    "name": "Pink · Idea",
+    "tr": "Pembe · Fikir",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 43139,
+    "stickerBytes": 53723
+  },
+  {
+    "id": "pink_38_ledge",
+    "name": "Pink · Ledge walk",
+    "tr": "Pembe · Kenarda Yürü",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 35678,
+    "stickerBytes": 43243
+  },
+  {
+    "id": "pink_39_cling",
+    "name": "Pink · Hang on",
+    "tr": "Pembe · Pencereye Asıl",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 30007,
+    "stickerBytes": 36762
+  },
+  {
+    "id": "pink_40_spark",
+    "name": "Pink · Admire",
+    "tr": "Pembe · Hayranlık",
+    "frames": 16,
+    "avgDelayMs": 90,
+    "transBytes": 44507,
+    "stickerBytes": 55024
   }
 ]

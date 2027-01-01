@@ -8,6 +8,8 @@
 
 ## Gece ve arkadaşları
 
+**Sistem → Canlı FPS sayacını göster** seçeneğiyle güncelleme hızını, FPS hedefini ve saniyedeki poz değişimini takip edebilirsin. Hareketsizken güç tasarrufu için hız düşer.
+
 Gece imlecini takip eder. Fareyi dinlendirdiğinde Pembe, Mavi, Nane, Tarçın ve Leylak da gelir. Altısı birlikte kelebek kovalar, top oynar veya bir pencereye baş aşağı asılıp uyur. Fareyi oynattığında arkadaşlar ayrılır.
 
 <p align="center">
@@ -44,7 +46,7 @@ Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm v
 
 ## English
 
-Six pixel bats share your Windows desktop. Choose your follower, rename friends, adjust speed and try group activities. The bats can pause automatically during games.
+In System, enable the live counter to see updates per second, target FPS and pose changes per second. Idle animations save power by updating less often. Six pixel bats share your Windows desktop. Choose your follower, rename friends, adjust speed and try group activities. The bats can pause automatically during games.
 
 Click the download button above, run **Setup.exe** and confirm. Setup adds a desktop shortcut and opens the app. Windows startup is enabled and game pause is disabled by default. Change both in System. Requires Windows 10/11 and .NET Framework 4.8. Builds are unsigned. Select **Sistem → English** and confirm the restart. New releases are automatically downloaded, verified and installed at startup. Disable automatic updates under **About**. Reports are submitted in your browser.
 

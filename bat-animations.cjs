@@ -1,4 +1,4 @@
-// Run with node bat-animations.cjs in the application folder. The original 20 files stay intact.
+﻿// Run with node bat-animations.cjs in the application folder. The original 20 files stay intact.
 const fs=require('node:fs'),zlib=require('node:zlib')
 const colors=['000000','18181c','242832','8b385f','4f4e66','f782ac','c9c2e8','fcfdfe','ffb8cc','ff416e','ffffff','391a39','ffd7df','d04b83','a71f52','ffce68'].map(x=>Buffer.from(x,'hex'))
 let ticks
@@ -16,9 +16,9 @@ function draw(n,i,count,pink) {
  let x=32,y=33+2*s,l=8+7*c,r=l,angle=0,wide=1,high=1,blink=Math.floor(i)===count-2,joy=false,mouth=false,feet=0
  const side=pink?-1:1
  switch(n){
- case 1:y=31+3*s;break
- case 2:y=34+Math.abs(2*s);feet=2*s;l=6+4*s;r=6-4*s;break
- case 3:y=32+3*c;feet=3*s;l=r=11+9*c;angle=-.2;break
+ case 1:y=31+3*s;angle=.045*s;high=1+.024*c;break
+ case 2:y=34+Math.abs(2*s);feet=2*s;l=6+4*s;r=6-4*s;angle=.085*s;wide=1+.028*c;high=1-.045*Math.cos(t*2);break
+ case 3:y=32+3*c;feet=3*s;l=r=11+9*c;angle=-.2+.09*s;break
  case 4:y=37+pulse;high=.86;l=r=-6;wide=1.12;break
  case 5:angle=.09*s;l=r=5+3*s;for(let k=0;k<3;k++)dot(28+k*4,10+(Math.floor(i)%3===k?-2:0),3);break
  case 6:y=41+pulse;high=.59;wide=1.28;l=r=-7;blink=true;break
@@ -35,11 +35,26 @@ function draw(n,i,count,pink) {
  case 17:x+=6*s;y=31+5*c;l=6-7*s;r=6+7*s;angle=.14*s;break
  case 18:y=31+pulse;angle=Math.PI;blink=true;l=r=-5;break
  case 19:l=3+13*Math.max(0,c);r=3+13*Math.max(0,-c);break
- case 20:y=37-13*pulse;l=r=-3+15*pulse;joy=pulse>.5;break
+ case 20:wide=1+.08*c;high=1-.09*c;angle=.065*s;y=37-13*pulse;l=r=-3+15*pulse;joy=pulse>.5;break
  case 21:l=3;r=6+11*Math.abs(s);angle=.12*s;break
  case 22:x+=3*pulse;l=r=2+6*pulse;joy=pulse>.4;break
  case 23:x+=2*pulse;r=3+8*pulse;l=5;joy=pulse>.65;y=35-6*pulse;break
  case 24:x+=side*3*s;l=7+8*s;r=7-8*s;y=36-9*Math.abs(c);angle=.23*s;joy=true;break
+ case 26:x+=6*s;y=32+4*Math.sin(2*t);l=9+8*c;r=9-8*c;angle=.28*c;break
+ case 27:y=36+2*c;l=r=-5;blink=pulse>.3;angle=.19*s;high=.91+.08*c;break
+ case 28:y=34;l=3+4*c;r=5+6*s;angle=.18*s;mouth=c<0;break
+ case 29:y=34+2*c;l=r=6+6*Math.sin(2*t);joy=pulse>.28;break
+ case 30:y=37-12*pulse;l=r=4+7*s;angle=circle*(phase-Math.sin(t)/circle);break
+ case 31:y=36+3*s;angle=-.26*s;l=6+6*s;r=6-6*s;joy=true;mouth=c>0;break
+ case 33:y=32+pulse;joy=true;wide=1+.09*pulse;l=r=-7;break
+ case 34:y=36+2*c;l=3;r=6+4*s;angle=.21*s;mouth=true;break
+ case 35:y=35+2*s;l=r=1+4*c;angle=.18*s;break
+ case 36:y=37+2*Math.sin(2*t);joy=true;mouth=s>0;l=r=5+5*c;break
+ case 37:y=35+2*s;l=r=3+s;angle=.18*s;blink=c<-.65;break
+ case 38:y=35+Math.abs(2*s);feet=3*s;l=4+3*s;r=4-3*s;angle=.06*c;break
+ case 39:y=30+pulse;angle=Math.PI+.13*s;l=r=-4;break
+ case 40:y=35+2*c;angle=.12*s;l=r=6+3*c;joy=true;break
+ case 32:y=37-7*Math.abs(s);l=r=4+10*Math.abs(s);angle=.16*c;joy=true;break
  case 25:y=33+3*s;l=r=7+8*c;joy=true;break
  }
  x=round(x);y=round(y)
@@ -108,8 +123,47 @@ function draw(n,i,count,pink) {
  if(n===22)heart(39+19*phase,25-13*Math.sin(phase*Math.PI),i>=2&&i<count-2)
  if(n===23&&pulse>.7)star(59,17+2*s)
  if(n===24)star(x-17,y-13-2*c)
+ if(n===33){
+  for(const d of [-1,1])for(let u=0;u<10;u++){
+   const h=y+4+round(3*Math.sin(u*.35)+pulse)
+   for(let v=0;v<5;v++)dot(x+d*(10-u),h+v,v===4?ink:v===0?shade:wing)
+  }
+  for(let j=0;j<3;j++){const p=(phase+j/3)%1;heart(16+j*16+2*Math.sin(6*p),19-15*p,p>.28&&p<.64)}
+ }
+ if(n===34)bubble(b,phase,'wow')
+ if(n===35)bubble(b,phase,'look')
+ if(n===36)bubble(b,phase,'laugh')
+ if(n===37)bubble(b,phase,'idea')
+ if(n===39)for(let u of [-1,1])stamp(30+4*u,13,['4444','4  4','4  4'])
+ if(n===40)bubble(b,phase,'spark')
+ if(n===26)for(let q=0;q<3;q++)star(32+21*Math.sin(t+q*2),31+14*Math.cos(t+q*2))
+ if(n===27)bubble(b,phase,'sleep')
+ if(n===28)bubble(b,phase,'question')
+ if(n===29)bubble(b,phase,'love')
+ if(n===30){star(9,28+10*s);star(54,26-10*s)}
+ if(n===31)for(let q=0;q<2;q++){const p=(phase+.5*q)%1;stamp(11+39*q+3*Math.sin(p*6),26-20*p,[' 444',' 4 4',' 4 4','44 4','44  '])}
+ if(n===32)for(let q=0;q<9;q++){const p=(phase+q/9)%1;dot(8+q*6+3*Math.sin(7*p),6+41*p,[9,15,6][q%3]);dot(8+q*6+3*Math.sin(7*p),7+41*p,7)}
  if(n===25)for(let j=0;j<3;j++){const p=(phase+j/3)%1;heart(14+j*18+2*Math.sin(p*6),27-21*p,p>.28&&p<.7)}
  return b
+}
+function bubble(b,p,kind){
+ const x=39,y=2+round(1.3*(1+Math.cos(p*circle)))
+ function put(u,v,col){b[x+u+64*(y+v)]=col}
+ for(let v=0;v<13;v++){
+  const edge=v===0||v===12?3:v===1||v===11?1:0
+  for(let u=edge;u<21-edge;u++)put(u,v,v===0||v===12||u===edge||u===20-edge?2:v===11?6:7)
+ }
+ for(let j=0;j<4;j++)for(let i=0;i<=5-j;i++)put(4+i,12+j,i===0||i===5-j||j===3?2:7)
+ const stamp=(u,v,rows,col)=>rows.forEach((r,j)=>[...r].forEach((z,i)=>{if(z==='x')put(u+i,v+j,col)}))
+ if(kind==='love')stamp(7,3,[' xx xx ','xxxxxxx','xxxxxxx',' xxxxx ','  xxx  ','   x   '],9)
+ else if(kind==='wow')stamp(9,3,['xxx','xxx',' x ',' x ','   ',' x '],9)
+ else if(kind==='look')stamp(4+round(Math.sin(p*circle)),4,[' xxx    xxx ','x  xx  x  xx','x  xx  x  xx',' xxx    xxx '],2)
+ else if(kind==='laugh')stamp(6,3,[' x   x ','x x x x','       ','xxxxxxx',' xxxxx ','  xxx  '],11)
+ else if(kind==='idea')stamp(7,2,['  xxx  ',' xxxxx ','xxxxxxx','xxxxxxx',' xxxxx ','  xxx  '],15),stamp(9,8,['xxx',' x '],2)
+ else if(kind==='spark')stamp(7,2,['   x   ','   x   ','  xxx  ','xxxxxxx','  xxx  ','   x   ','   x   '],13)
+ else if(kind==='sleep')stamp(8,4,['xxxxx','   x ','  x  ',' x   ','xxxxx'],4)
+ else if(kind==='question')stamp(8,3,[' xxx ','x   x','   x ','  x  ','     ','  x  '],11)
+ else for(let i=0;i<3;i++)stamp(5+4*i,6-round(2*Math.max(0,Math.sin(p*circle-i*1.3))),['xx','xx'],4)
 }
 function sticker(b){
  const out=Buffer.from(b)
@@ -160,11 +214,13 @@ function png(frames,scale=1,cols=frames.length){
  }
  return Buffer.concat([buf([137,80,78,71,13,10,26,10]),block('IHDR',buf([...be(w),...be(h),8,3,0,0,0])),block('PLTE',Buffer.concat(colors)),block('tRNS',buf([0])),block('IDAT',zlib.deflateSync(scan)),block('IEND',buf([]))])
 }
-module.exports={draw,colors}
+module.exports={draw,colors,bubble}
 if(require.main!==module)return
 const master=JSON.parse(fs.readFileSync('manifest.json','utf8')).slice(0,20)
 for(const [id,name,tr] of [
  ['21_greet','Greeting','Selam'],['22_heart','Send a heart','Kalp Gönder'],['23_high_five','High five','Çak Beşlik'],['24_dance','Duo dance','Dans'],['25_hearts','Heart shower','Kalp Yağmuru']
+ ,['26_figure','Figure eight','Sekiz Çiz'],['27_doze','Doze','Şekerleme'],['28_curious','Curious','Merak'],['29_love','Love note','Kalp Mesajı'],['30_flip','Sky flip','Hava Taklası'],['31_song','Humming','Melodi'],['32_party','Confetti','Konfeti']
+ ,['33_hug','Cursor hug','İmlece Sarıl'],['34_wow','Surprise','Şaşırma'],['35_watch','Watch','İzleme'],['36_laugh','Giggle','Kıkırdama'],['37_idea','Idea','Fikir'],['38_ledge','Ledge walk','Kenarda Yürü'],['39_cling','Hang on','Pencereye Asıl'],['40_spark','Admire','Hayranlık']
 ])master.push({id,name,tr,frames:16,avgDelayMs:90})
 const catalog=master.slice(0,20),samples=[]
 for(const pink of [false,true])for(const a of master){
@@ -173,7 +229,7 @@ for(const pink of [false,true])for(const a of master){
  const id=(pink?'pink_':'')+a.id
  ticks=Math.round(a.avgDelayMs/10)
  const frames=Array.from({length:a.frames},(_,i)=>draw(n,i,a.frames,pink))
- const gif=rawGif(frames), bordered=rawGif(frames.map(sticker))
+ if(n<=32&&process.argv.includes("--extras")){catalog.push(JSON.parse(fs.readFileSync("manifest.json")).find(d=>d.id===id));continue} const gif=rawGif(frames), bordered=rawGif(frames.map(sticker))
  fs.writeFileSync('animasyonlar/'+id+'.gif',gif)
  fs.writeFileSync('animasyonlar_sticker/'+id+'.gif',bordered)
  fs.writeFileSync('spritesheet/'+id+'_sheet.png',png(frames))
@@ -182,7 +238,7 @@ for(const pink of [false,true])for(const a of master){
 }
 fs.writeFileSync('manifest.json',JSON.stringify(catalog,null,2)+'\n')
 if(process.argv.includes('--preview'))fs.writeFileSync('samples.png',png(samples.map(f=>sticker(f).map(p=>p||2)),3,5))
-const together=[]
+if(process.argv.includes("--extras"))return; const together=[]
 for(let action=21;action<=25;action++)for(let i=0;i<16;i++){
  const out=Buffer.alloc(128*64)
  for(const pink of [false,true]){

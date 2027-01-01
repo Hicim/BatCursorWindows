@@ -6,7 +6,7 @@ using System.Reflection;
 using System.Windows.Forms;
 using System.Globalization;
 
-[assembly:AssemblyVersion("1.8.1.0")]
+[assembly:AssemblyVersion("1.8.8.0")]
 [assembly:AssemblyTitle("Bat Cursor Windows Setup")]
 [assembly:AssemblyDescription("Bat Cursor Windows Setup")]
 [assembly:AssemblyCompany("Hicim")]
