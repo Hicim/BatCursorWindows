@@ -684,6 +684,7 @@ namespace YarasaCursor
         private DispatcherTimer _tapTimer;
         private double _spinFollowSec = 0;
         private Random _rng = new Random();
+        private EventWaitHandle _exitSignal;
         private bool _isExiting = false;
 
         // Global scroll wheel hook state
@@ -758,7 +759,7 @@ namespace YarasaCursor
             ApplySettingsToPet();
 
             InitTray();
-            if(_settings.UpdateAlerts)CheckRelease();
+            if(_settings.UpdateAlerts&&Array.IndexOf(Environment.GetCommandLineArgs(),"--skip-check")<0)CheckRelease();
             if (!_startMinimized) ShowControlPanel();
 
             _tapTimer = new DispatcherTimer();
@@ -772,7 +773,8 @@ namespace YarasaCursor
             // This low-frequency check is independent of the animation clock.
             _gameTimer = new DispatcherTimer();
             _gameTimer.Interval = TimeSpan.FromMilliseconds(300);
-            _gameTimer.Tick += delegate { CheckGamePause(); };
+            _exitSignal=new EventWaitHandle(false,EventResetMode.AutoReset,"Hicim.BatCursorWindows.Exit");
+            _gameTimer.Tick += delegate { if(_exitSignal!=null&&_exitSignal.WaitOne(0))ExitApp();else CheckGamePause(); };
             _gameTimer.Start();
         }
 
@@ -2411,6 +2413,7 @@ namespace YarasaCursor
             if (_tapTimer != null) _tapTimer.Stop();
             if (_tickTimer != null) _tickTimer.Stop();
             if (_gameTimer != null) _gameTimer.Stop();
+            if(_exitSignal!=null){_exitSignal.Dispose();_exitSignal=null;}
             if (_tray != null)
             {
                 _tray.Visible = false;

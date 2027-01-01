@@ -38,7 +38,7 @@ Windows 10/11 ve .NET Framework 4.8 gerekir. Dosyalar dijital imzasızdır. Pane
 
 ### Güncellemeler ve gizlilik
 
-Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm varsa tepsi bildirimi gösterilir. Denetimi **Bilgi** bölümünden kapatabilirsin. Kurulum kullanıcı onayıyla yapılır. İsimler, puanlar ve tercihler yerel `settings.json` dosyasında kalır. Hata ve istek formları tarayıcıda açılır. Herkese açık bildirimlere kişisel bilgi yazma.
+Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm varsa Setup.exe indirilir, GitHub SHA-256 değeri ve sürüm numarası doğrulanır. Ardından uygulama ayarları korunarak güncellenir ve yeniden açılır. Denetimi **Bilgi** bölümünden kapatabilirsin. İsimler, puanlar ve tercihler yerel `settings.json` dosyasında kalır. Hata ve istek formları tarayıcıda açılır. Herkese açık bildirimlere kişisel bilgi yazma.
 
 ![Bilgi](docs/bilgi.png)
 
@@ -46,7 +46,7 @@ Başlangıçta GitHub üzerinden son kararlı sürüm denetlenir. Yeni sürüm v
 
 Six pixel bats share your Windows desktop. Choose your follower, rename friends, adjust speed and try group activities. The bats can pause automatically during games.
 
-Click the download button above, run **Setup.exe** and confirm. Setup adds a desktop shortcut and opens the app. Windows startup is enabled and game pause is disabled by default. Change both in System. Requires Windows 10/11 and .NET Framework 4.8. Builds are unsigned. Select **Sistem → English** and confirm the restart. You can disable the GitHub update check under **About**. Reports are submitted in your browser.
+Click the download button above, run **Setup.exe** and confirm. Setup adds a desktop shortcut and opens the app. Windows startup is enabled and game pause is disabled by default. Change both in System. Requires Windows 10/11 and .NET Framework 4.8. Builds are unsigned. Select **Sistem → English** and confirm the restart. New releases are automatically downloaded, verified and installed at startup. Disable automatic updates under **About**. Reports are submitted in your browser.
 
 ![English interface](docs/english.png)
 
@@ -63,4 +63,4 @@ Yeni sürüm için `.\next-release.ps1` komutunu bir kez çalıştır. Son sür�
 
 Çıktı / Output · `dist/Setup.exe`
 
-Kurulumu kaldırmak için otomatik başlatmayı devre dışı bırak, uygulamadan çık ve masaüstü kısayoluyla birlikte `%LOCALAPPDATA%\Programs\Bat Cursor Windows` klasörünü kaldır. Eski kurulumlar aynı dizinde tarihli yedek olarak kalabilir. Ayarlarını saklamak istersen önce settings.json dosyasını yedekle.
+Kaldırma için **Ayarlar → Uygulamalar → Yüklü uygulamalar → Bat Cursor Windows → Kaldır** seçeneğini kullan. Kaldırma ayarları da siler. / Uninstall from Windows Settings → Apps → Installed apps. This also removes preferences.

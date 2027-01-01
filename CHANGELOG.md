@@ -1,5 +1,13 @@
 ﻿# Sürüm geçmişi / Changelog
 
+## 1.8.1
+
+- Windows Ayarlar → Uygulamalar → Yüklü uygulamalar üzerinden kaldırma desteği.
+- Açılışta yeni kararlı GitHub sürümünü otomatik indirme, SHA-256 ve sürüm kontrolü, ayarları koruyarak kurma ve yeniden başlatma. Bilgi sekmesinden kapatılabilir.
+- Önceki sürümleri kullananlar bu geçiş için Setup.exe dosyasını bir kez çalıştırmalıdır.
+
+Windows Installed apps now supports uninstall. New stable releases download and install on startup after version and SHA-256 checks. Run Setup.exe once to upgrade from older builds.
+
 ## 1.7.10
 
 Kurulum dosyasına ve uygulamaya Windows 10/11 uyumluluk bildirimi eklendi. Kurulum adı netleştirildi ve tekrarlanan çıkış çağrıları önlendi.

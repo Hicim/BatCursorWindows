@@ -6,7 +6,7 @@ try {
     if($source -notmatch 'AssemblyVersion\("(\d+\.\d+\.\d+)\.0"\)'){throw 'Missing assembly version'}
     $old=$Matches[1]
     $v=[version]$old
-    $next="$($v.Major).$($v.Minor).$($v.Build+1)"
+    if($v.Build -ge 9){$next="$($v.Major).$($v.Minor+1).1"}else{$next="$($v.Major).$($v.Minor).$($v.Build+1)"}
     $changes=@{}
     foreach($file in 'Desktop.cs','Setup.cs'){
         $data=[IO.File]::ReadAllText("$PWD\$file")

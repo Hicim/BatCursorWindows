@@ -14,8 +14,8 @@ using Forms=System.Windows.Forms;
 [assembly: AssemblyTitle("Bat Cursor Windows")]
 [assembly: AssemblyProduct("Bat Cursor Windows")]
 [assembly: AssemblyDescription("Bat Cursor Windows")]
-[assembly: AssemblyVersion("1.7.10.0")]
-[assembly: AssemblyFileVersion("1.7.10.0")]
+[assembly: AssemblyVersion("1.8.1.0")]
+[assembly: AssemblyFileVersion("1.8.1.0")]
 
 namespace YarasaCursor
 {
@@ -169,7 +169,7 @@ namespace YarasaCursor
             var releases=MakePillButton(L.T("Sürümler","Releases"),delegate{OpenWeb(_info.WebLink(false)+"/releases");},new Thickness(10,7,10,7));
             links.Children.Add(releases);_staticButtons.Add(releases);
             bool wasUpdating=_updatingUI;_updatingUI=true;
-            var alerts=AddCheck(panel,L.T("Başlangıçta GitHub sürümünü denetle","Check GitHub for updates on startup"),delegate(bool v){_ctrl.Settings.UpdateAlerts=v;_ctrl.SaveSettings();});
+            var alerts=AddCheck(panel,L.T("Açılışta yeni sürümü otomatik indir ve kur","Download and install updates on startup"),delegate(bool v){_ctrl.Settings.UpdateAlerts=v;_ctrl.SaveSettings();});
             alerts.IsChecked=_ctrl.Settings.UpdateAlerts;_updatingUI=wasUpdating;
             var modes=new System.Windows.Controls.Primitives.UniformGrid{Columns=2,Rows=1,Margin=new Thickness(0,13,0,4)};
             _bug=MakePillButton(L.T("Hata bildir", "Report a bug"),delegate{Mode(true);},new Thickness(5,9,5,9));
