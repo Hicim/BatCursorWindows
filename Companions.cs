@@ -26,7 +26,7 @@ namespace YarasaCursor
         internal static string Clip(int model,string id){return Girl(model)?ModelKeys.Pink[id]:id;}
         private void ReadTeam()
         {
-            var s=_settings;s.NormalizeLife();
+            var s=_settings;s.NormalizeLife();s.ValidateActivities();
             s.SoundVolume=Math.Max(0,Math.Min(100,s.SoundVolume));s.SoundPack=Math.Max(0,Math.Min(2,s.SoundPack));
             if(s.Fps==120)s.Fps=90;
             if(s.Fps!=24&&s.Fps!=30&&s.Fps!=60&&s.Fps!=90)s.Fps=30;
@@ -88,12 +88,12 @@ namespace YarasaCursor
         private PetWindow _effect;
         private readonly int[] _pixels=new int[32*32];
         private WriteableBitmap _bitmap;
-        private static readonly Game[] Extras={Game.Butterfly,Game.Ball,Game.Hang,Game.Season,Game.Rare,Game.Trail,Game.Nap,Game.Wave,Game.Orbit,Game.Hearts};
+        private static readonly Game[] Extras={Game.Butterfly,Game.Ball,Game.Hang,Game.Season,Game.Rare,Game.Trail,Game.Nap,Game.Wave,Game.Orbit,Game.Hearts,Game.Birthday,Game.Family,Game.Clean,Game.Picnic};
         internal bool QueueScene(int which)
         {
             if(_gamePaused)CheckGamePause();
             if(_gamePaused||_isDragging||which<0||which>=Extras.Length)return false;
-            if((which==2||which==8)&&!CanHang())return false;
+            if((which==2||which==8||which==12)&&!CanHang())return false;
             CloseGroup();
             if(!_settings.PetVisible)TogglePetVisible();
             ResetGroupTimer();_queued=which;
@@ -306,7 +306,8 @@ namespace YarasaCursor
                 Math.Max(_range.Top+my,Math.Min(_range.Bottom-my,anchor.Y)));
             _duration=15;
             for(int i=0;i<6;i++)_arrivalVelocity[i]=_friends[i].Velocity;
-            if(g==Game.Hang){
+            if(g>=Game.Birthday){if(!PlanActivity(g))return false;}
+            else if(g==Game.Hang){
                 if(!CanHang())return false;
                 Point a=ToDip(_front.Left,_front.Top),b=ToDip(_front.Right,_front.Bottom);
                 double left=Math.Max(a.X,_range.Left),right=Math.Min(b.X,_range.Right);
@@ -389,7 +390,8 @@ namespace YarasaCursor
             if(moving){
                 if(Math.Abs(pos.X-f.Position.X)>.1)flip=Girl(i)?pos.X<f.Position.X:pos.X>f.Position.X;
                 id=_game==Game.Trail?"02_walk":"03_run";
-            }else if(_game==Game.Hang){id=HangingSleep;flip=false;}
+            }else if(_game>=Game.Birthday){id=ActivityPose(i,k,t,ref pos,ref flip);}
+            else if(_game==Game.Hang){id=HangingSleep;flip=false;}
             else if(_game==Game.Nap){
                 int mate=NapPartner(i);
                 if(mate>=0)flip=pos.X>_places[_rank[mate]].X;
@@ -467,6 +469,8 @@ namespace YarasaCursor
         }
         private void FinishMemory()
         {
+            if(_testing&&_game>=Game.Birthday)return;
+            FinishActivity();
             FinishRomance();
             if(_settings.Drama&&_game==Game.Hearts&&_settings.Romance&&_betrayed<0){
                 int admirer=_order[4],target=_settings.Crush[admirer];
@@ -527,16 +531,19 @@ namespace YarasaCursor
         private void DrawEffect()
         {
             double t=_sceneTime-_travel;
-            if(t<0||(_game!=Game.Ball&&_game!=Game.Butterfly&&_game!=Game.Rare&&_game!=Game.Season&& !(_game==Game.Hearts&&_settings.Romance)))return;
+            if(t<0||(_game<Game.Birthday&&_game!=Game.Ball&&_game!=Game.Butterfly&&_game!=Game.Rare&&_game!=Game.Season&& !(_game==Game.Hearts&&_settings.Romance)))return;
+            if(_game>=Game.Birthday&&_effect!=null&&t<_nextActivityFrame)return;
+            if(_game>=Game.Birthday)_nextActivityFrame=t+1.0/30;
             if(_effect==null){
                 _effect=new PetWindow(this,true);
                 _bitmap=new WriteableBitmap(32,32,96,96,PixelFormats.Pbgra32,null);
-                _effect.SetProp(_bitmap,_game==Game.Season?Math.Max(104,_settings.Size*1.7):
+                _effect.SetProp(_bitmap,_game>=Game.Birthday?PropSize():_game==Game.Season?Math.Max(104,_settings.Size*1.7):
                     _game==Game.Rare?80:Math.Max(36,_settings.Size*.62),_settings.AlwaysOnTop);
             }
             Point point=_center;
             Array.Clear(_pixels,0,_pixels.Length);
-            if(_game==Game.Hearts)DrawHeart(t%4.32,ref point);
+            if(_game>=Game.Birthday)point=ActivityProp(t);
+            else if(_game==Game.Hearts)DrawHeart(t%4.32,ref point);
             else if(_game==Game.Ball){
                 double p=t/1.12,u=p%1;
                 int pass=(int)p%6;
@@ -637,12 +644,13 @@ namespace YarasaCursor
             _social[0]=AddCheck(panel,L.T("Arkadaşlık hafızası", "Friendship memory"),delegate(bool v){
                 _ctrl.Settings.Memory=v;_ctrl.SaveSettings();ShowBonds();
             });
+            BirthdayControls(panel);
             panel.Children.Add(_profile);
             _friendship=new StackPanel();panel.Children.Add(_friendship);
             var clear=MakePillButton(L.T("Arkadaşlık hafızasını sıfırla", "Reset friendships"),delegate{
                 if(MessageBox.Show(this,L.T("Arkadaşlık puanları, oyun sayıları ve ilişkiler silinsin mi?","Clear friendship scores, game counts and relationships?"),
                     L.T("Arkadaşlık hafızası", "Friendship memory"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-                Array.Clear(_ctrl.Settings.Bonds,0,36);Array.Clear(_ctrl.Settings.Rounds,0,6);_ctrl.Settings.ClearPairs();_ctrl.Settings.Journal.Clear();
+                Array.Clear(_ctrl.Settings.Bonds,0,36);Array.Clear(_ctrl.Settings.Rounds,0,6);_ctrl.Settings.ClearPairs();Array.Clear(_ctrl.Settings.Pups,0,36);_ctrl.Settings.Journal.Clear();
                 _ctrl.SaveSettings();ShowBonds();
             },new Thickness(12,9,12,9));
             _staticButtons.Add(clear);panel.Children.Add(clear);
@@ -657,12 +665,12 @@ namespace YarasaCursor
         }
         internal void ShowBonds()
         {
-            LifeRefresh();var s=_ctrl.Settings;
+            LifeRefresh();var s=_ctrl.Settings;RefreshActivities();
             _drama.IsEnabled=s.Romance;
             string info="";
             foreach(int girl in new[]{1,5}){
                 int mate=s.Pair[girl],ex=s.Ex[girl];
-                if(mate>=0)info+=_names[girl]+"   ♥   "+_names[mate]+"\n";
+                if(mate>=0)info+=_names[girl]+"   ♥   "+_names[mate]+(s.Pups[girl*6+mate]?L.T("   ·   1 yavru","   ·   1 pup"):"")+"\n";
                 if(ex>=0)info+=_names[ex]+L.T(" kırgın · "," heartbroken · ")+s.Cool[girl]+L.T(" oyun kaldı"," games left")+"\n";
             }
             _couples.Text=!s.Romance?L.T("Flörtleşme kapalı","Romance off"):info==""?L.T("Henüz çift yok.","No couples yet."):info.TrimEnd();
@@ -707,7 +715,7 @@ namespace YarasaCursor
         }
         private void GameControls(StackPanel panel)
         {
-            string[] names={L.T("Kelebek kovalamaca", "Butterfly chase"),L.T("Altılı paslaşma", "Pass the ball"),L.T("Pencerede baş aşağı uyku", "Hang asleep on a window"),L.T("Mevsimsel hareketler", "Seasonal activities"),L.T("Nadir sürprizler", "Rare surprises"),L.T("Peş peşe uçuş", "Fly in formation"),L.T("Birlikte uyku", "Group nap"),L.T("Zıplama dalgası", "Jump wave"),L.T("Pencere turu", "Window orbit"),L.T("Kalpli buluşmalar", "Heart exchanges")};
+            string[] names={L.T("Kelebek kovalamaca", "Butterfly chase"),L.T("Altılı paslaşma", "Pass the ball"),L.T("Pencerede baş aşağı uyku", "Hang asleep on a window"),L.T("Mevsimsel hareketler", "Seasonal activities"),L.T("Nadir sürprizler", "Rare surprises"),L.T("Peş peşe uçuş", "Fly in formation"),L.T("Birlikte uyku", "Group nap"),L.T("Zıplama dalgası", "Jump wave"),L.T("Pencere turu", "Window orbit"),L.T("Kalpli buluşmalar", "Heart exchanges"),L.T("Doğum günü","Birthday"),L.T("Yavru yarasa","Baby bat"),L.T("Pencere temizliği","Window cleaning"),L.T("Görev çubuğunda piknik","Taskbar picnic")};
             var row=new DockPanel{Margin=new Thickness(0,8,0,6)};
             var play=MakePillButton(L.T("Dene", "Try"),delegate{
                 bool ok=_ctrl.QueueScene(_demo.SelectedIndex);
@@ -722,6 +730,7 @@ namespace YarasaCursor
                 int k=i;
                 _social[i+1]=AddCheck(panel,names[i],delegate(bool v){_ctrl.Settings.Extras[k]=v;_ctrl.SaveSettings();});
             }
+            ActivityControls(panel,names);
             var label=new TextBlock{Text=L.T("Mevsim efekti", "Seasonal effect"),Margin=new Thickness(0,12,0,6)};
             _primaryTexts.Add(label);panel.Children.Add(label);
             _weather=new ComboBox{ItemsSource=new[]{L.T("Takvime göre", "By calendar"),L.T("Kar", "Snow"),L.T("Bahar yaprakları", "Spring leaves"),L.T("Ateş böcekleri", "Fireflies"),L.T("Sonbahar yaprakları", "Autumn leaves"),L.T("Yağmur", "Rain")},Padding=new Thickness(6),Margin=new Thickness(0,0,0,12)};

@@ -133,7 +133,10 @@ public partial class PetController {
             case Game.Nap:if(t<1.32)return;beat=_sceneTime>=_duration-1.4?1:0;cue=beat==0?Cue.Sleep:Cue.Hello;break;
             case Game.Hang:cue=Cue.Sleep;break;
             case Game.Hearts:cue=Cue.Love;break;
-            case Game.Rare:cue=Cue.Win;break;
+            case Game.Family:cue=Cue.Purr;break;
+            case Game.Clean:cue=Cue.Curious;break;
+            case Game.Picnic:beat=Math.Min(5,(int)(t/1.3));cue=Cue.Bite;break;
+            case Game.Birthday:case Game.Rare:cue=Cue.Win;break;
             case Game.Butterfly:case Game.Orbit:cue=Cue.Curious;break;
             case Game.Season:cue=Cue.Purr;break;
             case Game.Wave:case Game.Trail:cue=Cue.Hello;break;

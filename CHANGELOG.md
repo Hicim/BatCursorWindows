@@ -1,5 +1,11 @@
 # Sürüm geçmişi / Changelog
 
+## 2.1.7
+
+Ekip sekmesinden her yarasanın doğum gününü seçebilirsin. Grup menüsüne pasta ile doğum günü kutlaması, çiftlerin yavrularıyla uçuşu, pencere temizliği ve görev çubuğunda piknik eklendi. Dört etkinliği ayrı ayrı açabilir veya Dene ile başlatabilirsin.
+
+Set each bat’s birthday in Team. Group now includes birthday cake celebrations, couples flying with a pup, window cleaning and taskbar picnics. Toggle or preview each activity separately.
+
 ## 2.1.6
 
 Gizli Cuma sahnesi 60 saniyeye uzadı. 30 yarasa, piksel cami, sıralı giriş ve çıkış, saf düzeni, iki rekât ve selam animasyonları eklendi.

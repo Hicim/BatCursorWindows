@@ -1211,6 +1211,9 @@ namespace YarasaCursor
             if (_gamePaused) _ctrlWin.SetStatus(L.T("Oyun için duraklatıldı", "Paused for a game"), true);
             else if (!_settings.PetVisible) _ctrlWin.SetStatus(L.T("Gizli", "Hidden"), false);
             else if(Together)_ctrlWin.SetStatus(_game==Game.Butterfly?L.T("Kelebek kovalamaca", "Butterfly chase"):
+                _game==Game.Birthday?NameOf(_order[0])+L.T(" · Doğum günü"," · Birthday"):
+                _game==Game.Family?L.T("Yavru yarasa","Baby bat"):_game==Game.Clean?L.T("Pencere temizliği","Window cleaning"):
+                _game==Game.Picnic?L.T("Piknik","Picnic"):
                 _game==Game.Ball?L.T("Top oyunu", "Ball game"):_game==Game.Hang?L.T("Pencerede uyku", "Window nap"):
                 _game==Game.Season?L.T("Mevsim oyunu", "Seasonal play"):_game==Game.Rare?L.T("Yıldız dansı", "Star dance"):L.T("Arkadaşlarla geziyor", "Out with friends"),true);
             else if (Playing) _ctrlWin.SetStatus(tr + " · " + _settings.PlayRadius + " px", true);
@@ -1336,9 +1339,9 @@ namespace YarasaCursor
         }
 
         // One shared timeline keeps encounters synchronized. Everyone else keeps roaming.
-        private enum Game { Free, Hearts, Nap, Orbit, Trail, Wave, Butterfly, Ball, Hang, Season, Rare }
+        private enum Game { Free, Hearts, Nap, Orbit, Trail, Wave, Butterfly, Ball, Hang, Season, Rare, Birthday, Family, Clean, Picnic }
         private Game _game;
-        private readonly Game[] _deck={Game.Hearts,Game.Orbit,Game.Nap,Game.Trail,Game.Wave,Game.Butterfly,Game.Ball,Game.Hang,Game.Season};
+        private readonly Game[] _deck={Game.Hearts,Game.Orbit,Game.Nap,Game.Trail,Game.Wave,Game.Butterfly,Game.Ball,Game.Hang,Game.Season,Game.Family,Game.Clean,Game.Picnic};
         private int _card,_first;
         private double _nextGame, _sceneTime, _duration, _travel, _radius, _phase, _checkBounds;
         private Point _center;
@@ -1346,6 +1349,7 @@ namespace YarasaCursor
         internal static bool Girl(int i){return i==1||i==5;}
         private bool Enabled(Game g)
         {
+            if(g>=Game.Birthday)return _settings.Activities[(int)g-(int)Game.Birthday];
             if((int)g>=(int)Game.Butterfly)return _settings.Extras[(int)g-(int)Game.Butterfly];
             return g==Game.Hearts?_settings.Hearts:g==Game.Nap?_settings.Naps:
                 g==Game.Orbit?_settings.CornerLoops:g==Game.Wave?_settings.Wave:_settings.FollowLine;
@@ -1394,6 +1398,7 @@ namespace YarasaCursor
                 }
                 Game g;
                 if(_testing){g=Extras[_queued];_queued=-1;}
+                else if(tries==0&&Enabled(Game.Birthday)&&BirthdayToday()>=0)g=Game.Birthday;
                 else if(tries==0&&_settings.Extras[4]&&_rng.Next(100)==0)g=Game.Rare;
                 else g=_deck[_card++];
                 if(!_testing&&!Enabled(g))continue;
@@ -1421,7 +1426,7 @@ namespace YarasaCursor
             _sceneStep=Math.Min(.055,dt*rate);
             _sceneTime+=_sceneStep;
             bool stop=_sceneTime>=_duration||(!_testing&&!Enabled(_game));
-            if((_game==Game.Orbit||_game==Game.Hang)&&_groupAge>=_checkBounds){
+            if((_game==Game.Orbit||_game==Game.Hang||_game==Game.Clean)&&_groupAge>=_checkBounds){
                 _checkBounds=_groupAge+.35;
                 Drawing.Rectangle r;
                 if(!_gameWindow.FrontBounds(out r)||r!=_front)stop=true;
@@ -1599,6 +1604,7 @@ namespace YarasaCursor
                     else if(!Girl(model)&&_sceneTime-_travel<1.6&&_gift==Mate(model))sample=Moments.Frame(model,72,_sceneTime,_settings.UseSticker);
                 }
             }
+            if(Together&&_game==Game.Picnic&&_sceneTime>=_travel){double snack=_sceneTime-_travel-_rank[model]*1.3;if(snack>=0&&snack<2.3)sample=Moments.Frame(model,64+model%3,snack,_settings.UseSticker);}
             if(model==MainBat)Meter(sample,model,false);
             window.DrawGroup(id,sample,flip,model,_groupAge);
             window.SetPosition(pos.X, pos.Y);
@@ -2729,7 +2735,7 @@ namespace YarasaCursor
                 English=L.English,TourComplete=old.TourComplete,TourIndex=old.TourIndex,TourMilliseconds=old.TourMilliseconds,
                 Names=old.Names,Bonds=old.Bonds,Rounds=old.Rounds,Journal=old.Journal,
                 Pair=old.Pair,Ex=old.Ex,Cool=old.Cool,Crush=old.Crush,TogetherSince=old.TogetherSince,
-                LastParty=old.LastParty,Separated=old.Separated,Energy=old.Energy,Corners=old.Corners,
+                Pups=old.Pups,Birthdays=old.Birthdays,Celebrated=old.Celebrated,LastParty=old.LastParty,Separated=old.Separated,Energy=old.Energy,Corners=old.Corners,
                 Playful=old.Playful,Quiet=old.Quiet,Visits=old.Visits
             };
         }
